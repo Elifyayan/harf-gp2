@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ec"><title>Harf · GP2</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 18px 65px;max-width:590px;background:#f6f4ec;color:#173f38;font:16px/1.45 system-ui}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}header{border-bottom:1px solid #bac8bb;padding-bottom:15px;font-weight:800;letter-spacing:-1px;font-size:22px}
+small{font-size:12px;letter-spacing:1.5px;font-weight:700}h1{font:normal 42px/1.05 Georgia;margin:26px 0 12px;letter-spacing:-1px}p{margin:10px 0 20px;color:#455d55}
+button,a,input{font:inherit;border-radius:14px;border:1px solid #b5c6bb;padding:13px 8px;text-align:center;color:inherit;background:#fff;width:100%;display:block;text-decoration:none;cursor:pointer;font-weight:600}
+button:disabled{opacity:.45}button[aria-pressed=true]{background:#d6efc1;border:2px solid #165445}
+#slots button{font:32px Georgia;height:95px;padding:5px;position:relative}#slots img{height:57px;width:100%;object-fit:contain;display:block}#slots span{font:600 14px system-ui}
+#stage{margin:16px 0;border:1px dashed #739382;border-radius:20px;display:grid;place-items:center;height:clamp(155px,27vh,290px);background:white;overflow:hidden}
+#stage b{font:italic 138px Georgia;color:#dee8df}#stage img{width:100%;height:100%;object-fit:contain;min-height:0}
+.primary{background:#154d40;color:white;border:0;margin:14px 0;padding:16px}
+#msg{font-size:14px;margin:12px 0;color:#8f3c25}
+#sample{font-size:44px;background:white;padding:18px;border-radius:16px;overflow-wrap:anywhere;margin:12px 0;color:#171c19}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}#grid a{font-size:12px;padding:4px}#grid img{display:block;width:100%}
+[hidden]{display:none!important}summary{padding:16px 0;cursor:pointer;font-weight:700}footer{margin-top:22px;font-size:13px;color:#54695f}
+body{padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(65px + env(safe-area-inset-bottom,0px))}
+header small{display:block;font-size:10px;letter-spacing:1px}
+#languages{display:flex;background:#e3e8de;padding:3px;border-radius:25px}
+#languages button{border:0;background:none;font-size:14px;min-width:48px;padding:11px;border-radius:22px}
+#languages button[aria-pressed=true]{color:white;background:#154d40}
+#slots img{display:block;margin:auto;height:53px}
+#slots span{display:block;margin-top:4px}
+h1{white-space:pre-line}
+#grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#grid a,#slots button,#stage img{min-width:0}
+#stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+@media(max-width:380px){
+ body{padding-inline:12px}.row{gap:6px}h1{font-size:36px}
+ #grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #cam,#pick{font-size:14px;padding-inline:3px}
+ #sample{font-size:36px}
+}
+body{max-width:1140px;padding-inline:clamp(18px,4vw,48px);background:#f7f5ee;font-family:system-ui,sans-serif}
+header{padding:5px 0 20px}header>div:first-child{display:flex;align-items:center;gap:15px;font:bold 34px Georgia;letter-spacing:-2px}
+header small{font:700 10px system-ui;letter-spacing:1.4px;border-left:1px solid #becac0;padding-left:15px}
+h1{letter-spacing:-.045em;font-size:clamp(42px,5.2vw,68px);margin:18px 0}
+.eyebrow,#count{color:#42685f;font:700 11px system-ui;letter-spacing:1.45px}
+.eyebrow{display:flex;align-items:center;gap:10px}
+.eyebrow:before{content:"";width:24px;height:2px;background:#b76b42}
+#editor,#result{padding-top:32px}
+#stage,#sample{background-color:#fffefa;background-image:linear-gradient(#38634e0e 1px,transparent 1px),linear-gradient(90deg,#38634e0e 1px,transparent 1px);background-size:24px 24px;border:1px solid #cbd6ca;box-shadow:0 6px 22px #173f3806}
+#stage b{font:italic 140px Georgia;color:#a6bfb1}
+#stage img{padding:14px}
+#slots{margin:22px 0 12px}
+#slots button{background:#fffefa;border-color:#c9d4c9}
+#slots button[aria-pressed=true]{color:#174f40;background:#e1eedb;border:2px solid #215b49}
+button,a,input,select{transition:background .16s,border-color .16s}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #c17b53;outline-offset:3px}
+@media(hover:hover){button:not(:disabled):hover,a:hover,summary:hover{background:#e3eddf;color:#143e35}.primary:not(:disabled):hover{background:#103e35;color:white}}
+.primary{font-weight:650;letter-spacing:.1px}
+#count{display:block;margin-bottom:12px}
+details{border-top:1px solid #cdd6cc;margin:18px 0 0}
+summary{font-size:15px}
+#controls label{display:flex;gap:10px;align-items:center;margin:12px 0;font-size:14px}
+#controls input{width:19px;height:19px;accent-color:#195140}
+#controls input[type=range]{width:100%;padding:0}
+#controls label:last-child{flex-wrap:wrap}
+#msg:not(:empty){padding:12px 15px;background:#f4e8d9;border-radius:12px}
+#sample{font-size:clamp(38px,4.2vw,56px);min-height:150px;display:flex;align-items:center;padding:26px;white-space:pre-wrap;word-break:break-word}
+#text{text-align:left;padding-inline:16px}
+#grid{margin-bottom:20px}
+#grid a{padding:6px;border-color:#d6dfd6}
+#back{margin:20px auto 0;width:auto;background:none;border:0;text-decoration:underline;text-underline-offset:5px}
+#replace{display:flex;gap:10px;padding:0 0 14px}
+select{width:82px;border-radius:12px;border:1px solid #aabdaf;background:white;color:inherit;font-size:19px;padding:8px}
+footer{border-top:1px solid #cdd6cc;margin-top:36px;padding-top:18px;line-height:1.6}
+@media(max-width:540px){header small{max-width:100px;font-size:9px}header>div:first-child{gap:10px}#editor,#result{padding-top:22px}#stage{height:clamp(150px,24vh,230px)}}
+@media(min-width:541px) and (max-width:799px){body{max-width:610px}#grid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(min-width:800px){
+ .spread{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,80px);align-items:center}
+ #editor,#result{padding-top:clamp(36px,6vh,78px)}
+ #editor p{max-width:400px;line-height:1.65}
+ #stage{height:clamp(320px,42vh,445px);margin:0 0 16px}
+ #stage b{font-size:225px}
+ #slots button{height:102px}
+ #slots{margin-top:30px}
+ #grid{grid-template-columns:repeat(13,minmax(0,1fr))}
+ #sample{min-height:210px}
+ #result .spread{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ #result h1{font-size:54px}
+ #alphabet{margin-top:32px}
+ footer{text-align:center}
+}
+.tools{display:flex;align-items:center;gap:12px}
+#theme{width:auto;min-height:46px;padding:0 12px 0 32px;font:600 14px system-ui;background:#fffefa radial-gradient(circle at 17px center,#195140 6px,transparent 7px) no-repeat}
+@media(max-width:520px){header small{display:none}.tools{gap:6px}#languages button{min-width:40px}#theme{font-size:13px;padding-left:26px;padding-right:4px;background-position:-3px 0}header{gap:4px}}
+@media(max-width:350px){header>div:first-child{font-size:26px}#languages button{min-width:33px;padding-inline:5px}}
+html[data-theme=vivid]{min-height:100%;background:#f9f7ff radial-gradient(ellipse at 0% 0%,#e2daff,transparent 44%),radial-gradient(ellipse at 100% 8%,#ffdfd7,transparent 39%),radial-gradient(ellipse at 86% 100%,#ccf5ed,transparent 43%)}
+html[data-theme=vivid] body{background:none;color:#251950}
+[data-theme=vivid] :is(header,footer,details,header small){border-color:#38206129}
+[data-theme=vivid] :is(p,footer){color:#504969}
+[data-theme=vivid] :is(.eyebrow,#count,header small){color:#5a38b5}
+[data-theme=vivid] .eyebrow:before{background:#ff6148;height:3px}
+[data-theme=vivid] h1{color:#6740dc}
+[data-theme=vivid] h1::first-line{color:#26194e}
+[data-theme=vivid] #languages{background:#ffffffa6}
+[data-theme=vivid] #languages button[aria-pressed=true]{background:#5632c2;color:white}
+[data-theme=vivid] #theme{background-image:conic-gradient(#7342ed 0 33%,#ff735e 33% 66%,#10bda7 66%);background-size:15px 15px;background-position:11px center;background-repeat:no-repeat;clip-path:none}
+[data-theme=vivid] #theme{background-image:radial-gradient(circle,transparent 6px,white 7px),conic-gradient(#7342ed 0 33%,#ff735e 33% 66%,#10bda7 66%);background-color:white}
+[data-theme=vivid] :is(button,a,select,input,#grid a){border-color:#d7d0ea}
+[data-theme=vivid] #controls input{accent-color:#6944dc}
+[data-theme=vivid] #slots button:nth-child(1){--tint:#e4daff;--ink:#5625c3}
+[data-theme=vivid] #slots button:nth-child(2){--tint:#ffded4;--ink:#a73720}
+[data-theme=vivid] #slots button:nth-child(3){--tint:#c3f2ea;--ink:#00695b}
+[data-theme=vivid] #slots button:nth-child(4){--tint:#ffe9ac;--ink:#835000}
+[data-theme=vivid] #slots button{background:var(--tint);color:var(--ink);border:2px solid transparent}
+[data-theme=vivid] #slots button[aria-pressed=true]{background:var(--ink);color:white;box-shadow:0 6px 16px #3d24842b}
+[data-theme=vivid] #slots img{border-radius:6px}
+[data-theme=vivid] :is(#stage,#sample){background-color:#fff; background-image:linear-gradient(#7456c414 1px,transparent 1px),linear-gradient(90deg,#7456c414 1px,transparent 1px);border-color:#ddd4f5;box-shadow:0 14px 36px #4a299310}
+[data-theme=vivid] #stage b{color:#6844d9;background:linear-gradient(135deg,#4026b9 15%,#9356ef 55%,#f45b77 90%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;padding:0 .2em}
+[data-theme=vivid] .primary{background:linear-gradient(105deg,#5027be,#8142dc);color:white;box-shadow:0 6px 18px #542fa425}
+[data-theme=vivid] .primary:disabled{opacity:1;color:#574790;background:#dfd6fa;box-shadow:none}
+@media(hover:hover){[data-theme=vivid] :is(button:not(:disabled),a,summary):hover{color:#4825a6;background:#eee8ff}[data-theme=vivid] .primary:not(:disabled):hover{background:#4823ac;color:white}[data-theme=vivid] #slots button:hover{border-color:var(--ink)}}
+@media(max-width:520px){[data-theme=vivid] #theme{background-position:7px center}}
+</style>
+<header><div>Harf<small>FONT STÜDYOSU · GP2</small></div><div class="tools"><select id="theme" aria-label="Tema / Theme"><option id="vivid" value="vivid">Canlı</option><option id="classic" value="classic">Klasik</option></select><div id="languages" role="group" aria-label="Dil / Language"><button id="tr" lang="tr" aria-label="Türkçe">TR</button><button id="en" lang="en" aria-label="English">EN</button></div></div></header>
+<main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
+<h1>Senin yazın,<br>senin fontun.</h1>
+<p>Beyaz kâğıda koyu kalemle yaz. Her kareye tek bir büyük harf sığdır.</p>
+<div class="row" id="slots"></div>
+<small id="count"></small>
+<details id="controls"><summary id="tune"></summary>
+<label><input id="weight" type="checkbox" checked><span id="weightLabel"></span></label>
+<label><input id="keep" type="checkbox" checked><span id="keepLabel"></span></label>
+<label><input id="single" type="checkbox"><span id="singleLabel"></span></label>
+<label><span id="sizeLabel"></span><output id="value">170 px</output><input id="size" type="range" min="100" max="206" step="2" value="170"></label>
+</details></div><div><div id="stage"></div>
+<div class="row"><button id="cam">Fotoğraf çek</button><button id="pick">Galeriden seç</button></div>
+<input hidden type="file" accept="image/*" capture="environment" id="camera">
+<input hidden type="file" accept="image/*" id="gallery">
+<label id="inviteLabel" for="invite" style="display:block;margin:14px 0 6px;font-weight:600">Davet kodu</label><input id="invite" type="password" autocomplete="off" maxlength="96" autocapitalize="none" spellcheck="false">
+<button id="go" class="primary" disabled>Fontu oluştur</button>
+</div></main>
+<div role="status" id="msg"></div>
+<section id="result" hidden><div class="spread"><div><div class="eyebrow" id="step2"></div>
+<h1>Fontun hazır.</h1>
+<input id="text" value="Hello World! 123" maxlength="120" aria-label="Önizleme metni">
+<div id="sample"></div><p id="note"></p>
+</div><div><div class="eyebrow" id="exportTitle"></div><a class="primary" id="ttf">Fontu indir · TTF</a><a id="zip">62 karakteri indir · ZIP</a>
+<details><summary id="fixTitle"></summary><div id="replace"><select id="glyph" aria-label="Karakter / Character"></select><button id="fix"></button></div><input hidden id="fixFile" type="file" accept="image/*"></details></div></div>
+<details id="alphabet" open><summary id="pngTitle">Tek tek PNG indir</summary><div id="grid"></div></details>
+<button id="back">Harflere dön</button>
+</section>
+<footer></footer>
+<script>
+const $=id=>document.getElementById(id), letters=[...'ABCD'], photos={}
+let lang=navigator.language.toLowerCase().startsWith('tr')?'tr':'en'
+try{const saved=localStorage.getItem('harf-lang');if(['en','tr'].includes(saved))lang=saved}catch{}
+function applyTheme(value){
+ const next=value==='classic'?'classic':'vivid'
+ document.documentElement.dataset.theme=next
+ $('theme').value=next
+ document.querySelector('meta[name="theme-color"]').content=next==='classic'?'#f7f5ee':'#eee8ff'
+}
+let savedTheme
+try{savedTheme=localStorage.getItem('harf-theme')}catch{}
+applyTheme(savedTheme)
+$('theme').onchange=()=>{
+ applyTheme($('theme').value)
+ try{localStorage.setItem('harf-theme',$('theme').value)}catch{}
+}
+const labels={
+ '#inviteLabel':['Davet kodu','Invite code'],
+ '#vivid':['Canlı','Vivid'],'#classic':['Klasik','Classic'],
+ 'header small':['FONT STÜDYOSU · GP2','FONT STUDIO · GP2'],
+ '#editor h1':['Senin yazın,\nsenin fontun.','Your writing,\nyour font.'],
+ '#editor p':['Beyaz kâğıda koyu kalemle yaz. Her kareye tek bir büyük harf sığdır.','Use dark ink on white paper. Photograph one capital letter at a time.'],
+ '#cam':['Fotoğraf çek','Take photo'],'#pick':['Görsel seç','Choose image'],
+ '#go':['Fontu oluştur','Create font'],'#result h1':['Fontun hazır.','Your font is ready.'],
+ '#ttf':['Fontu indir · TTF','Download font · TTF'],'#zip':['62 karakteri indir · ZIP','Download all 62 characters · ZIP'],
+ '#step1':['01 / HARFLERİN','01 / YOUR LETTERS'],
+ '#step2':['02 / ÖNİZLEME','02 / PREVIEW'],
+ '#exportTitle':['DOSYALAR','FILES'],
+ '#fixTitle':['Tek harfi düzelt','Correct one character'],
+ '#fix':['Yeni görsel yükle','Upload replacement'],
+ '#tune':['İnce ayarlar','Fine-tuning'],
+ '#weightLabel':['Kalem kalınlığını eşleştir','Match stroke width'],
+ '#keepLabel':['Orijinal A–D harflerini koru','Keep original A–D'],
+ '#singleLabel':['Tek boyutta üret','Generate at a single size'],
+ '#sizeLabel':['Referans boyutu','Reference size'],
+ '#pngTitle':['Tek tek PNG indir','Download individual PNGs'],'#back':['Harflere dön','Back to letters'],
+ 'footer':['Fotoğraflar font üretmek için Render sunucusuna gönderilir. Uygulama fotoğrafları veya sonuçları diske kaydetmez. Sayfayı kapatmadan dosyalarını indir.','Photos are sent to Render for processing. This app does not save photos or results to disk. Download your files before leaving.']
+}
+const messages={
+ connect:['Bağlanmak için bilgisayardaki QR kodunu okut.','Scan the QR code on your computer to connect.'],
+ photo:['Fotoğraf açılamadı. JPEG veya PNG dene.','Could not open the photo. Try JPEG or PNG.'],
+ wait:['Font hazırlanıyor. Bu sayfayı açık tut.','Creating your font. Keep this page open.'],
+ 413:['Fotoğrafların boyutunu küçült.','Use smaller photos.'],
+ 403:['Davet kodunu kontrol et.','Check your invite code.'],
+ 400:['Harfler seçilemedi. Işığı ve kadrajı kontrol et.','Could not isolate the letters. Check the lighting and framing.'],
+ 429:['Sunucu meşgul. Biraz sonra tekrar dene.','The server is busy. Try again shortly.'],
+ failed:['Üretim tamamlanamadı.','Could not create the font.'],
+ preview:['Önizleme açılamadı. Fontu indirebilirsin.','Preview unavailable. You can still download the font.'],
+ network:['Bağlantı kurulamadı. İnternet bağlantını kontrol et.','Could not connect. Check your connection.']
+}
+let statusKey='',edited=false
+const translate=pair=>pair[lang==='tr'?0:1]
+function statusText(k){statusKey=k;$('msg').textContent=k?translate(messages[k]||messages.failed):''}
+function language(next){
+ lang=next
+ document.documentElement.lang=lang
+ for(const [selector,pair] of Object.entries(labels))document.querySelector(selector).textContent=translate(pair)
+ for(const code of ['tr','en'])$(code).setAttribute('aria-pressed',code===lang)
+ $('text').setAttribute('aria-label',translate(['Önizleme metni','Preview text']))
+ if(!edited)$('text').value=translate(['Merhaba! 123','Hello World! 123'])
+ updatePreview();statusText(statusKey);draw()
+}
+for(const code of ['tr','en'])$(code).onclick=()=>{language(code);try{localStorage.setItem('harf-lang',code)}catch{}}
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+for(const c of alphabet)$('glyph').add(new Option(c,c))
+const fixes={}
+$('size').oninput=()=>$('value').textContent=$('size').value+' px'
+$('controls').onchange=()=>{resultReady=false;for(const k in fixes)delete fixes[k]}
+$('fix').onclick=()=>$('fixFile').click()
+let active='A', busy=false, urls=[], face
+function draw(){
+ $('slots').replaceChildren()
+ for(const c of letters){
+  const b=document.createElement('button')
+  b.setAttribute('aria-pressed',c===active)
+  b.disabled=busy
+  b.innerHTML=photos[c]?'<img alt="" src="'+photos[c]+'"><span>'+c+' ✓</span>':c
+  b.onclick=()=>{active=c;draw()}
+  $('slots').append(b)
+ }
+ $('stage').innerHTML=photos[active]?'<img alt="'+active+'" src="'+photos[active]+'">':'<b>'+active+'</b>'
+ const n=Object.keys(photos).length
+ $('count').textContent=n+' / 4 '+(lang==='tr'?'HAZIR · '+active+' SEÇİLİ':'READY · '+active+' SELECTED')
+ $('go').disabled=busy||n!==4||!$("invite").value.trim()
+ $('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
+ for(const input of document.querySelectorAll('#controls input'))input.disabled=busy
+}
+$('invite').oninput=draw
+draw()
+$('cam').onclick=()=>$('camera').click()
+$('pick').onclick=()=>$('gallery').click()
+for(const el of [$('camera'),$('gallery'),$('fixFile')])el.onchange=async()=>{
+ const file=el.files[0];if(!file)return
+ el.value='';busy=true;draw()
+ const u=URL.createObjectURL(file)
+ try{
+  const img=new Image();img.src=u;await img.decode()
+  const cv=document.createElement('canvas'),ratio=Math.min(1,1500/Math.max(img.width,img.height))
+  cv.width=Math.round(img.width*ratio);cv.height=Math.round(img.height*ratio)
+  const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height)
+  const jpeg=cv.toDataURL('image/jpeg',.93)
+  if(!jpeg.startsWith('data:image/jpeg;base64,'))throw Error()
+  if(el===$('fixFile')){
+   const c=$('glyph').value
+   await generate({[c]:jpeg.split(',')[1]})
+   return
+  }
+  for(const k in fixes)delete fixes[k]
+  photos[active]=jpeg
+  cv.width=cv.height=1
+  resultReady=false
+  active=letters.find(c=>!photos[c])||active
+  statusText('')
+ }catch{statusText('photo')}
+ finally{URL.revokeObjectURL(u);busy=false;draw()}
+}
+function link(el,b64,mime,name){
+ const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:mime}))
+ urls.push(url);el.href=url;el.download=name;return url
+}
+$('text').oninput=()=>{edited=true;updatePreview()}
+function updatePreview(){
+ $('sample').textContent=$('text').value
+ $("note").textContent=[...$('text').value].some(c=>!/[a-zA-Z0-9 ]/.test(c)&&!".,:;!?-'\x22()/+=".includes(c))?translate(['Bazı karakterler bu fontta yok. Türkçeye özgü harfler desteklenmiyor.','Some characters are unavailable. Turkish-specific letters are not supported.']):''
+}
+$('go').onclick=()=>generate()
+async function generate(changes={}){
+ const correcting=Object.keys(changes).length>0
+ const opts={size:Number($('size').value),single:$('single').checked,weight:$('weight').checked,keep:$('keep').checked}
+ const payload={letters:Object.fromEntries(letters.map(c=>[c,photos[c].split(',')[1]])),options:opts,fixes:{...fixes,...changes}}
+ busy=true;draw();statusText('wait')
+ try{
+  const r=await fetch('/generate',{method:'POST',headers:{'X-Key':$('invite').value.trim(),'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  if(!r.ok){statusText(r.status);return}
+  const data=await r.json()
+  Object.assign(fixes,changes)
+  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
+  const font=link($('ttf'),data.font,'font/ttf',data.name+'.ttf')
+  link($('zip'),data.zip,'application/zip',data.name+'.zip')
+  $('grid').replaceChildren()
+  for(const c of alphabet){
+   const a=document.createElement('a'),img=new Image()
+   img.src=link(a,data.png[c],'image/png',c+(/[a-z]/.test(c)?'_lower':'')+'.png')
+   a.append(img,c);$('grid').append(a)
+  }
+  statusText('')
+  try{
+   if(face)document.fonts.delete(face)
+   face=new FontFace('CustomGP','url('+font+')');await face.load();document.fonts.add(face)
+   $('sample').style.fontFamily='CustomGP';$('sample').hidden=false
+  }catch{$('sample').hidden=true;statusText('preview')}
+  updatePreview()
+  resultReady=true
+  if(!correcting)history.pushState({harfResult:true},'')
+  showPage(true)
+ }catch(e){statusText(e instanceof TypeError?'network':'failed')}
+ finally{busy=false;draw()}
+}
+let resultReady=false
+function showPage(result){
+ $('result').hidden=!result
+ $('editor').hidden=result
+ scrollTo(0,0)
+}
+window.addEventListener('popstate',ev=>showPage(Boolean(ev.state?.harfResult && resultReady)))
+$('back').onclick=()=>history.back()
+language(lang)
+</script></html>
