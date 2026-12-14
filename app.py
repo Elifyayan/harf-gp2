@@ -32,7 +32,7 @@ def render(payload,options,fixes):
         if max(im.size)>2000 or im.format not in ('JPEG','PNG'):
             raise ValueError('Görsel biçimi veya boyutu uygun değil.')
         f.seek(0)
-    results=e.generate_alphabet(model,files,size,"Single" if options.get("single") else "Automatic",
+    results=e.generate_alphabet(model,files,size,"Single" if options.get("single") else ("Fast" if options.get("mode")=="fast" else "Automatic"),
                                 bool(options.get("weight",True)),bool(options.get("keep",True)))
     for c,f in corrections.items():
         sample=e.preprocess_uploaded_image(f,size=size)
@@ -78,4 +78,10 @@ async def create(request):
         except (ValueError,TypeError,TimeoutError,OverflowError,RecursionError,OSError,e.cv2.error,Image.DecompressionBombError):
             return error(400)
 
-app=Starlette(routes=[Route('/',home),Route('/generate',create,methods=['POST'])])
+async def ready(request):
+    return JSONResponse({"ready":True},headers=headers)
+
+from starlette.middleware.cors import CORSMiddleware
+app=Starlette(routes=[Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])
+
+app=CORSMiddleware(app,allow_origins=[os.getenv('WEB_ORIGIN','https://harf-gp2.vercel.app')],allow_methods=['GET','POST'],allow_headers=['X-Key','Content-Type'])

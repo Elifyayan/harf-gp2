@@ -114,6 +114,13 @@ html[data-theme=vivid] body{background:none;color:#251950}
 [data-theme=vivid] .primary:disabled{opacity:1;color:#574790;background:#dfd6fa;box-shadow:none}
 @media(hover:hover){[data-theme=vivid] :is(button:not(:disabled),a,summary):hover{color:#4825a6;background:#eee8ff}[data-theme=vivid] .primary:not(:disabled):hover{background:#4823ac;color:white}[data-theme=vivid] #slots button:hover{border-color:var(--ink)}}
 @media(max-width:520px){[data-theme=vivid] #theme{background-position:7px center}}
+#modes{display:flex;gap:6px;background:#ffffffa8;padding:5px;border:1px solid #857da94a;border-radius:18px;margin-top:14px}
+#modes button{padding:10px 4px;border:0;background:transparent;color:inherit}
+#modes button[aria-pressed=true]{background:#154d40;color:white}
+[data-theme=vivid] #modes button[aria-pressed=true]{background:#5730bf;color:white}
+#hint,#health{display:block;font:500 13px/1.45 system-ui;letter-spacing:0;margin:7px 0}
+#health:before{content:'';display:inline-block;width:9px;height:9px;border-radius:100%;background:#c97d13;margin-right:7px}
+#health[data-ready=true]:before{background:#148354}
 </style>
 <header><div>Harf<small>FONT STÜDYOSU · GP2</small></div><div class="tools"><select id="theme" aria-label="Tema / Theme"><option id="vivid" value="vivid">Canlı</option><option id="classic" value="classic">Klasik</option></select><div id="languages" role="group" aria-label="Dil / Language"><button id="tr" lang="tr" aria-label="Türkçe">TR</button><button id="en" lang="en" aria-label="English">EN</button></div></div></header>
 <main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
@@ -121,6 +128,8 @@ html[data-theme=vivid] body{background:none;color:#251950}
 <p>Beyaz kâğıda koyu kalemle yaz. Her kareye tek bir büyük harf sığdır.</p>
 <div class="row" id="slots"></div>
 <small id="count"></small>
+<div id="modes"><button id="fast" aria-pressed="true">Hızlı</button><button id="quality" aria-pressed="false">Kalite</button></div>
+<span id="hint"></span><span id="health" role="status"></span>
 <details id="controls"><summary id="tune"></summary>
 <label><input id="weight" type="checkbox" checked><span id="weightLabel"></span></label>
 <label><input id="keep" type="checkbox" checked><span id="keepLabel"></span></label>
@@ -161,7 +170,10 @@ $('theme').onchange=()=>{
  applyTheme($('theme').value)
  try{localStorage.setItem('harf-theme',$('theme').value)}catch{}
 }
+const api=location.hostname==='harf-gp2.onrender.com'?'':'https://harf-gp2.onrender.com'
+let mode='fast',ready=!api,paused=false,checking
 const labels={
+ '#fast':['Hızlı','Fast'],'#quality':['Kalite','Quality'],
  '#inviteLabel':['Davet kodu','Invite code'],
  '#vivid':['Canlı','Vivid'],'#classic':['Klasik','Classic'],
  'header small':['FONT STÜDYOSU · GP2','FONT STUDIO · GP2'],
@@ -186,6 +198,7 @@ const labels={
 const messages={
  connect:['Bağlanmak için bilgisayardaki QR kodunu okut.','Scan the QR code on your computer to connect.'],
  photo:['Fotoğraf açılamadı. JPEG veya PNG dene.','Could not open the photo. Try JPEG or PNG.'],
+ starting:['Sunucu açılıyor. Harflerin bu sayfada bekliyor.','Server starting. Your letters are still on this page.'],
  wait:['Font hazırlanıyor. Bu sayfayı açık tut.','Creating your font. Keep this page open.'],
  413:['Fotoğrafların boyutunu küçült.','Use smaller photos.'],
  403:['Davet kodunu kontrol et.','Check your invite code.'],
@@ -205,14 +218,40 @@ function language(next){
  for(const code of ['tr','en'])$(code).setAttribute('aria-pressed',code===lang)
  $('text').setAttribute('aria-label',translate(['Önizleme metni','Preview text']))
  if(!edited)$('text').value=translate(['Merhaba! 123','Hello World! 123'])
- updatePreview();statusText(statusKey);draw()
+ updatePreview();statusText(statusKey);draw();showMode()
 }
 for(const code of ['tr','en'])$(code).onclick=()=>{language(code);try{localStorage.setItem('harf-lang',code)}catch{}}
+function showMode(){
+ for(const id of ['fast','quality']){
+  $(id).setAttribute('aria-pressed',id===mode)
+  $(id).disabled=busy
+ }
+ $('hint').textContent=translate(mode==='fast'?['3 boyuttan seçim · Daha kısa işlem süresi','3 sizes · Shorter processing time']:['6 boyuttan seçim · Daha fazla alternatif','6 sizes · More alternatives'])
+ $('health').dataset.ready=String(ready)
+ $('health').textContent=translate(ready?['Sunucu hazır','Server ready']:paused?['Sunucuya henüz ulaşılamadı. Üretirken tekrar deneyeceğiz.','Server unavailable. We’ll retry when you create your font.']:['Sunucu uyanıyor. Bu sırada harflerini seçebilirsin.','Server starting. You can choose your letters now.'])
+}
+function wake(){
+ if(checking)return checking
+ paused=false;showMode()
+ checking=(async()=>{
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),100000)
+  try{
+   const response=await fetch(api+'/ready',{cache:'no-store',signal:ctrl.signal})
+   ready=response.ok && (await response.json()).ready===true
+  }catch{ready=false}
+  finally{clearTimeout(timer);checking=null;paused=!ready;showMode()}
+  return ready
+ })()
+ return checking
+}
+for(const id of ['fast','quality'])$(id).onclick=()=>{
+ mode=id;$('single').checked=false;resultReady=false;showMode()
+}
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 for(const c of alphabet)$('glyph').add(new Option(c,c))
 const fixes={}
 $('size').oninput=()=>$('value').textContent=$('size').value+' px'
-$('controls').onchange=()=>{resultReady=false;for(const k in fixes)delete fixes[k]}
+$('controls').onchange=()=>{draw();resultReady=false;for(const k in fixes)delete fixes[k]}
 $('fix').onclick=()=>$('fixFile').click()
 let active='A', busy=false, urls=[], face
 function draw(){
@@ -228,6 +267,7 @@ function draw(){
  $('stage').innerHTML=photos[active]?'<img alt="'+active+'" src="'+photos[active]+'">':'<b>'+active+'</b>'
  const n=Object.keys(photos).length
  $('count').textContent=n+' / 4 '+(lang==='tr'?'HAZIR · '+active+' SEÇİLİ':'READY · '+active+' SELECTED')
+ $('modes').hidden=$('single').checked;$('hint').hidden=$('single').checked
  $('go').disabled=busy||n!==4||!$("invite").value.trim()
  $('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
  for(const input of document.querySelectorAll('#controls input'))input.disabled=busy
@@ -273,11 +313,17 @@ function updatePreview(){
 $('go').onclick=()=>generate()
 async function generate(changes={}){
  const correcting=Object.keys(changes).length>0
- const opts={size:Number($('size').value),single:$('single').checked,weight:$('weight').checked,keep:$('keep').checked}
+ const opts={mode,size:Number($('size').value),single:$('single').checked,weight:$('weight').checked,keep:$('keep').checked}
  const payload={letters:Object.fromEntries(letters.map(c=>[c,photos[c].split(',')[1]])),options:opts,fixes:{...fixes,...changes}}
  busy=true;draw();statusText('wait')
  try{
-  const r=await fetch('/generate',{method:'POST',headers:{'X-Key':$('invite').value.trim(),'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  showMode()
+  if(api && !ready){
+   statusText('starting')
+   if(!await wake()){statusText('network');return}
+   statusText('wait')
+  }
+  const r=await fetch(api+'/generate',{method:'POST',headers:{'X-Key':$('invite').value.trim(),'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!r.ok){statusText(r.status);return}
   const data=await r.json()
   Object.assign(fixes,changes)
@@ -301,7 +347,7 @@ async function generate(changes={}){
   if(!correcting)history.pushState({harfResult:true},'')
   showPage(true)
  }catch(e){statusText(e instanceof TypeError?'network':'failed')}
- finally{busy=false;draw()}
+ finally{busy=false;draw();showMode()}
 }
 let resultReady=false
 function showPage(result){
@@ -312,4 +358,5 @@ function showPage(result){
 window.addEventListener('popstate',ev=>showPage(Boolean(ev.state?.harfResult && resultReady)))
 $('back').onclick=()=>history.back()
 language(lang)
+if(api)wake()
 </script></html>

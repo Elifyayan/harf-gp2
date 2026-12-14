@@ -1,0 +1,1 @@
+{"framework":null,"installCommand":"echo static","buildCommand":"mkdir -p public && cp index.html public/index.html","outputDirectory":"public"}

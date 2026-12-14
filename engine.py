@@ -890,7 +890,7 @@ def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic
         if np.ptp(ref)==0:
             raise ValueError(f"Letter {c} is blank. Please upload a clearer image.")
         refs.append(ref)
-    sizes = [STYLE_SIZE] if GEN_MODE.startswith('Single') else [110,120,140,170,180,190]
+    sizes = [STYLE_SIZE] if GEN_MODE.startswith('Single') else ([120,140,170] if GEN_MODE=='Fast' else [110,120,140,170,180,190])
     predictions = []
     for size in sizes:
         inputs = []
