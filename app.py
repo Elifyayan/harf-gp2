@@ -10,9 +10,6 @@ import engine as e
 e.torch.set_num_threads(1)
 e.cv2.setNumThreads(1)
 Image.MAX_IMAGE_PIXELS=5000000
-code=os.environ['INVITE_CODE']
-if not (16<=len(code)<=96 and code.isascii() and code.isalnum()):
-    raise ValueError('Set INVITE_CODE to 16-96 random ASCII letters and digits')
 if 'MODEL_PATH' not in os.environ:
     from huggingface_hub import hf_hub_download
     os.environ['MODEL_PATH']=hf_hub_download(repo_id='Elifyyn/harf-model',filename='font_generator.pth',token=os.environ['HF_TOKEN'])
@@ -32,7 +29,7 @@ def render(payload,options,fixes):
         if max(im.size)>2000 or im.format not in ('JPEG','PNG'):
             raise ValueError('Görsel biçimi veya boyutu uygun değil.')
         f.seek(0)
-    results=e.generate_alphabet(model,files,size,"Single" if options.get("single") else ("Fast" if options.get("mode")=="fast" else "Automatic"),
+    results=e.generate_alphabet(model,files,size,"Single" if options.get("single") else ("Fast" if options.get("mode")!="quality" else "Automatic"),
                                 bool(options.get("weight",True)),bool(options.get("keep",True)))
     for c,f in corrections.items():
         sample=e.preprocess_uploaded_image(f,size=size)
@@ -58,8 +55,6 @@ async def home(request):
 gate=asyncio.Lock()
 async def create(request):
     def error(status): return JSONResponse({},status_code=status,headers=headers)
-    if not secrets.compare_digest(request.headers.get('x-key','').encode(),code.encode()):
-        return error(403)
     if gate.locked(): return error(429)
     async with gate:
         try:

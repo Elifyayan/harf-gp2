@@ -139,7 +139,6 @@ html[data-theme=vivid] body{background:none;color:#251950}
 <div class="row"><button id="cam">Fotoğraf çek</button><button id="pick">Galeriden seç</button></div>
 <input hidden type="file" accept="image/*" capture="environment" id="camera">
 <input hidden type="file" accept="image/*" id="gallery">
-<label id="inviteLabel" for="invite" style="display:block;margin:14px 0 6px;font-weight:600">Davet kodu</label><input id="invite" type="password" autocomplete="off" maxlength="96" autocapitalize="none" spellcheck="false">
 <button id="go" class="primary" disabled>Fontu oluştur</button>
 </div></main>
 <div role="status" id="msg"></div>
@@ -174,7 +173,6 @@ const api=location.hostname==='harf-gp2.onrender.com'?'':'https://harf-gp2.onren
 let mode='fast',ready=!api,paused=false,checking
 const labels={
  '#fast':['Hızlı','Fast'],'#quality':['Kalite','Quality'],
- '#inviteLabel':['Davet kodu','Invite code'],
  '#vivid':['Canlı','Vivid'],'#classic':['Klasik','Classic'],
  'header small':['FONT STÜDYOSU · GP2','FONT STUDIO · GP2'],
  '#editor h1':['Senin yazın,\nsenin fontun.','Your writing,\nyour font.'],
@@ -201,7 +199,6 @@ const messages={
  starting:['Sunucu açılıyor. Harflerin bu sayfada bekliyor.','Server starting. Your letters are still on this page.'],
  wait:['Font hazırlanıyor. Bu sayfayı açık tut.','Creating your font. Keep this page open.'],
  413:['Fotoğrafların boyutunu küçült.','Use smaller photos.'],
- 403:['Davet kodunu kontrol et.','Check your invite code.'],
  400:['Harfler seçilemedi. Işığı ve kadrajı kontrol et.','Could not isolate the letters. Check the lighting and framing.'],
  429:['Sunucu meşgul. Biraz sonra tekrar dene.','The server is busy. Try again shortly.'],
  failed:['Üretim tamamlanamadı.','Could not create the font.'],
@@ -226,7 +223,7 @@ function showMode(){
   $(id).setAttribute('aria-pressed',id===mode)
   $(id).disabled=busy
  }
- $('hint').textContent=translate(mode==='fast'?['3 boyuttan seçim · Daha kısa işlem süresi','3 sizes · Shorter processing time']:['6 boyuttan seçim · Daha fazla alternatif','6 sizes · More alternatives'])
+ $('hint').textContent=translate(mode==='fast'?['Tek boyutta üretim · Daha kısa işlem süresi','Single size · Shorter processing time']:['6 boyuttan seçim · Daha fazla alternatif','6 sizes · More alternatives'])
  $('health').dataset.ready=String(ready)
  $('health').textContent=translate(ready?['Sunucu hazır','Server ready']:paused?['Sunucuya henüz ulaşılamadı. Üretirken tekrar deneyeceğiz.','Server unavailable. We’ll retry when you create your font.']:['Sunucu uyanıyor. Bu sırada harflerini seçebilirsin.','Server starting. You can choose your letters now.'])
 }
@@ -268,11 +265,11 @@ function draw(){
  const n=Object.keys(photos).length
  $('count').textContent=n+' / 4 '+(lang==='tr'?'HAZIR · '+active+' SEÇİLİ':'READY · '+active+' SELECTED')
  $('modes').hidden=$('single').checked;$('hint').hidden=$('single').checked
- $('go').disabled=busy||n!==4||!$("invite").value.trim()
+ $('go').disabled=busy||n!==4
  $('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
  for(const input of document.querySelectorAll('#controls input'))input.disabled=busy
 }
-$('invite').oninput=draw
+
 draw()
 $('cam').onclick=()=>$('camera').click()
 $('pick').onclick=()=>$('gallery').click()
@@ -323,7 +320,7 @@ async function generate(changes={}){
    if(!await wake()){statusText('network');return}
    statusText('wait')
   }
-  const r=await fetch(api+'/generate',{method:'POST',headers:{'X-Key':$('invite').value.trim(),'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  const r=await fetch(api+'/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!r.ok){statusText(r.status);return}
   const data=await r.json()
   Object.assign(fixes,changes)

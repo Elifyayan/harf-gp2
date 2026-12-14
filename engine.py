@@ -837,6 +837,7 @@ def load_model():
     model.load_state_dict(state_dict, assign=True)
 
     model.eval()
+    model.decoder.to(memory_format=torch.channels_last)
 
     return model
 
@@ -890,7 +891,8 @@ def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic
         if np.ptp(ref)==0:
             raise ValueError(f"Letter {c} is blank. Please upload a clearer image.")
         refs.append(ref)
-    sizes = [STYLE_SIZE] if GEN_MODE.startswith('Single') else ([120,140,170] if GEN_MODE=='Fast' else [110,120,140,170,180,190])
+    sizes = [STYLE_SIZE] if GEN_MODE.startswith('Single') else ([140] if GEN_MODE=='Fast' else [110,120,140,170,180,190])
+    start = 4 if KEEP_REFS else 0
     predictions = []
     for size in sizes:
         inputs = []
@@ -900,13 +902,13 @@ def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic
         x = torch.from_numpy(np.stack(inputs)).unsqueeze(0).to(device)
         style = model.style_encoder(x).expand(len(characters),-1)
         z = model.fc(torch.cat([style,model.char_embedding.weight],1)).reshape(len(characters),-1,4,4)
-        predictions.append(torch.cat([model.decoder(t) for t in z.split(2)])[:,0].cpu().numpy())
-    results = [best(samples,ch) for samples,ch in zip(zip(*predictions),characters)]
+        predictions.append(torch.cat([model.decoder(t.contiguous(memory_format=torch.channels_last)) for t in z[start:].split(2)])[:,0].cpu().numpy())
+    results = [best(samples,ch) for samples,ch in zip(zip(*predictions),characters[start:])]
     if MATCH_WEIGHT:
         target=np.median([stroke_info(np.where(ref<0,0,255),c)[0] for c,ref in zip("ABCD",refs)])
-        results=[match_weight(img,c,target) for c,img in zip(characters,results)]
+        results=[match_weight(img,c,target) for c,img in zip(characters[start:],results)]
     if KEEP_REFS:
-        results[:4] = [np.where(ref<0,0,255).astype(np.uint8) for ref in refs]
+        results[:0] = [np.where(ref<0,0,255).astype(np.uint8) for ref in refs]
     return results
 
 
