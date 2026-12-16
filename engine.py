@@ -119,6 +119,7 @@ DIGIT_NAMES = {
 
 
 def glyph_name(ch):
+    if ord(ch)>127: return f"uni{ord(ch):04X}"
     if ch in DIGIT_NAMES:
         return DIGIT_NAMES[ch]
     return PUNCT_NAMES.get(ch, ch)
@@ -380,6 +381,7 @@ def match_weight(img,ch,target):
         if topology(adjusted)!=original or adjusted.sum()<.60*ink.sum():
             continue
         candidate=255-255*adjusted
+        if radius>0 and ch in FRAGILE and integrity(candidate,ch)>integrity(img,ch)+.25: continue
         if abs(stroke_info(candidate,ch)[0]-target)<abs(width-target):
             return candidate
     return img
@@ -472,7 +474,7 @@ def create_zip_from_results(results):
 
         for i, img in enumerate(results):
 
-            char = characters[i]
+            char = EXPORT[i]
 
             png_buffer = image_to_png_bytes(img)
 
@@ -603,13 +605,13 @@ def build_punctuation(results):
     return chars, bitmaps, metrics
 
 
-def create_ttf_font_bytes(results):
+def create_ttf_font_bytes(results, spacing=0):
 
     buffer = io.BytesIO()
 
     # model characters + geometric punctuation
     p_chars, p_imgs, p_metrics = build_punctuation(results)
-    all_chars = list(characters) + p_chars
+    all_chars = list(EXPORT[:len(results)]) + p_chars
     all_imgs = list(results) + p_imgs
     metrics_lookup = {**GLYPH_METRICS, **p_metrics}
 
@@ -640,7 +642,7 @@ def create_ttf_font_bytes(results):
 
     glyphs["space"] = pen.glyph()
 
-    metrics["space"] = (400, 0)
+    metrics["space"] = (400+spacing, 0)
 
     for i, char in enumerate(all_chars):
 
@@ -687,7 +689,7 @@ def create_ttf_font_bytes(results):
             # very wide glyphs: shrink uniformly instead of overflowing the advance width
             scale = min(scale, 850 / w)
 
-            offset_x = 56
+            offset_x = 66 if char in "HIKMNWimnlwıİ" else 50 if char in "OoÖöCGĞÇceç0" else 56
             offset_y = y_bottom
 
             contours, hierarchy = cv2.findContours(
@@ -754,14 +756,14 @@ def create_ttf_font_bytes(results):
 
             glyphs[glyph_name(char)] = pen.glyph()
 
-            advance_width = int(w * scale + 112)
+            advance_width = int(w * scale + 2 * offset_x)
 
             advance_width = max(
                 190,
                 min(1000, advance_width)
             )
 
-            metrics[glyph_name(char)] = (advance_width, 56)
+            metrics[glyph_name(char)] = (advance_width+spacing, offset_x)
 
         else:
 
@@ -846,8 +848,8 @@ def load_model():
 # GENERATE ALPHABET
 # =========================
 
-def smooth(a, ch):
-    mask = (cv2.GaussianBlur(a,(0,0),2.0)<.36).astype(np.uint8)
+def smooth(a, ch, threshold=.36):
+    mask = (cv2.GaussianBlur(a,(0,0),2.0)<threshold).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11))
     mask = cv2.morphologyEx(mask,cv2.MORPH_CLOSE,kernel)
     mask = (cv2.GaussianBlur(mask.astype(np.float32),(0,0),2.3)>.48).astype(np.uint8)
@@ -872,17 +874,147 @@ def smooth(a, ch):
         penalty += abs(holes-wanted)
     return 255-ink*255, penalty
 
+# Prefer predictions that survive slight thinning at display sizes.
+FRAGILE = "HKMNPRSUWghijmw2"
+def integrity(img,ch):
+    mask=(img<128).astype(np.uint8)
+    if not mask.any(): return 100
+    _,_,w,h=cv2.boundingRect(mask)
+    cost=0
+    for radius,importance in [(0,6),(2,2),(4,.6)]:
+        ink=mask if not radius else cv2.erode(mask,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(radius*2+1,)*2))
+        n,_,stats,_=cv2.connectedComponentsWithStats(ink)
+        valid=stats[1:,4]>max(24,mask.sum()*.008)
+        count=int(valid.sum())
+        cost+=importance*abs(count-(2 if ch in 'ij' else 1))
+        if count and ch not in 'ij':
+            cost+=importance*max(0, .92-stats[1:,3].max()/h)
+    if ch in 'OPRg08p':
+        parts,outer=topology(mask)
+        cost+=7*abs(parts-outer-(2 if ch=='8' else 1))
+    if ch in 'WwmM':
+        cost+=12*max(0,mask.sum()/(w*h)-.50)
+    return cost
+
 def best(samples,ch):
-    candidates = [smooth(r,ch) for r in samples]
-    consensus = np.mean([im<128 for im,_ in candidates],axis=0)
+    candidates=[smooth(r,ch) for r in samples]
+    if ch in FRAGILE and len(samples)>1:
+        merged=np.mean(samples,axis=0)
+        candidates.extend(smooth(merged,ch,t) for t in (.18,.44,.66))
+    if all(penalty for _,penalty in candidates) and ch not in 'ij':
+        for threshold in (.56,.74,.86):
+            repaired=[smooth(r,ch,threshold) for r in samples]
+            if any(not penalty for _,penalty in repaired):
+                candidates.extend(repaired)
+                break
+    consensus=np.mean([im<128 for im,_ in candidates],axis=0)
     def score(pair):
-        im, penalty = pair
-        ink = im<128
-        return penalty + np.abs(ink-consensus).sum()/max(1,ink.sum()+consensus.sum())
+        im,penalty=pair
+        ink=im<128
+        extra=integrity(im,ch) if ch in FRAGILE else 0
+        return penalty+extra+np.abs(ink-consensus).sum()/max(1,ink.sum()+consensus.sum())
     return min(candidates,key=score)[0]
 
+def refine_weight(img, ch, target):
+    # Estimate the local pen radius so thin joins survive near heavier stems.
+    if ch == "6":
+        ink = (img < 128).astype(np.uint8)
+        # Reinforce the thin entry stroke without filling the lower loop.
+        thick = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)))
+        _, y, _, h = cv2.boundingRect(ink)
+        cut = y + round(.48*h)
+        thick[cut:] = ink[cut:]
+        if topology(thick) == topology(ink):
+            return 255 - 255*thick
+    if ch not in "HKMNPRWgmwn04" or target <= 0:
+        return img
+    width, scale = stroke_info(img, ch)
+    if not width:
+        return img
+    ink = (img < 128).astype(np.uint8)
+    radius = max(2., target / (2 * scale))
+    dist = cv2.distanceTransform(ink, cv2.DIST_L2, 5)
+    k = 2 * round(radius * 1.35) + 1
+    local = cv2.dilate(dist, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k,k)))
+    excess = cv2.GaussianBlur(np.maximum(local - radius, 0), (0,0), radius*.6)
+    for strength in (.58, .32, .16):
+        reduced = (dist > .5 + np.minimum(excess * strength, radius*.48)).astype(np.float32)
+        mask = (cv2.GaussianBlur(reduced, (0,0), max(.8, radius*.22)) > .48).astype(np.uint8)
+        if topology(mask) != topology(ink) or mask.sum() < ink.sum()*.77:
+            continue
+        candidate = 255 - 255*mask
+        if abs(stroke_info(candidate,ch)[0]-target) > abs(width-target)+2:
+            continue
+        if ch in FRAGILE and integrity(candidate,ch)>integrity(img,ch)+.1:
+            continue
+        return candidate
+    return img
+
+def finish_strokes(img,ch):
+    ink=(img<128).astype(np.uint8)
+    x,y,w,h=cv2.boundingRect(ink)
+    if h<20:return img
+    if ch in 'ij':
+        n,lab,stats,_=cv2.connectedComponentsWithStats(ink)
+        body=1+int(np.argmax(stats[1:,4]))
+        ink=(lab==body).astype(np.uint8)
+        x,y,w,h=cv2.boundingRect(ink)
+        ys,xs=np.where(ink)
+        cx=round(np.median(xs[ys<y+.2*h]))
+        ink=cv2.copyMakeBorder(ink,round(.5*h),0,0,0,cv2.BORDER_CONSTANT)
+        cv2.circle(ink,(cx,round(y+(.29 if ch=="j" else .22)*h)),max(4,round(h*(.072 if ch=="j" else .098))),1,-1)
+    elif ch=='1' and w<.45*h:
+        # Extend the entry stroke from the observed tip to distinguish 1 from I.
+        ink=cv2.copyMakeBorder(ink,0,0,h//3,0,cv2.BORDER_CONSTANT)
+        xs=np.where(ink[y:y+max(3,h//12)])[1]
+        tip=int(np.median(xs))
+        t=int(np.clip(ink.sum()/h,.065*h,.126*h))
+        cv2.line(ink,(tip,y+t//2),(tip-round(.23*h),y+round(.24*h)),1,t)
+    elif ch in FRAGILE:
+        # Keep thin bridges intact and soften isolated spikes.
+        for sigma in (2.6,1.6):
+            soft=(cv2.GaussianBlur(ink.astype(np.float32),(0,0),sigma)>.47).astype(np.uint8)
+            if topology(soft)==topology(ink):
+                ink=soft
+                break
+    if ch in "PRg":
+        # Smooth the counter independently of the outside contour.
+        if ch in 'PR':
+            stem=ink[y+int(.68*h):y+int(.9*h),x:x+max(1,w//3)]
+            xs=np.where(stem)[1]
+            if xs.size:
+                left=x+int(np.median(xs))
+                t=max(4,round(.094*h))
+                cv2.line(ink,(left,y+t//2),(left,y+h-1-t//2),1,t)
+        contours,hier=cv2.findContours(ink,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_SIMPLE)
+        holes=[c for i,c in enumerate(contours) if hier[0,i,3]>=0]
+        if holes:
+            inner=max(holes,key=cv2.contourArea)
+            # Stay inside the filled silhouette and retain a minimum wall.
+            hull=np.zeros_like(ink)
+            cv2.drawContours(hull,[cv2.convexHull(inner)],0,1,-1)
+            body=ink.copy()
+            cv2.drawContours(body,holes,-1,1,-1)
+            clearance=cv2.distanceTransform(body,cv2.DIST_L2,5)
+            room=(clearance>h*.084)&(np.arange(ink.shape[0])[:,None]<y+h*.57)
+            for _ in range(max(1,round(.054*h))):
+                hull |= cv2.dilate(hull,np.ones((3,3),np.uint8)) & room.astype(np.uint8)
+            trial=body*(1-hull)
+            if topology(trial)==(2,1):ink=trial
+    if ch in '0O' and topology(ink)==(2,1):
+        # Protect thin sides without closing the counter.
+        radius=max(1,round(.025*h))
+        kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*radius+1,)*2)
+        if topology(cv2.erode(ink,kernel))!=(2,1):
+            thicker=cv2.dilate(ink,kernel)
+            if topology(thicker)==(2,1):ink=thicker
+    if ch in 'KPRgwWMm10Ojpyl':
+        clean=(cv2.GaussianBlur(ink.astype(np.float32),(0,0),max(1.2,h*.028))>.48).astype(np.uint8)
+        if topology(clean)==topology(ink):ink=clean
+    return 255-255*ink
+
 @torch.inference_mode()
-def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic", MATCH_WEIGHT=True, KEEP_REFS=True):
+def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic", MATCH_WEIGHT=True, KEEP_REFS=True, PERSONAL=True):
     masks = {c:paper_mask(uploaded_files[c]) for c in "ABCD"}
     refs = []
     for c in 'ABCD':
@@ -893,20 +1025,37 @@ def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic
         refs.append(ref)
     sizes = [STYLE_SIZE] if GEN_MODE.startswith('Single') else ([140] if GEN_MODE=='Fast' else [110,120,140,170,180,190])
     start = 4 if KEEP_REFS else 0
-    predictions = []
-    for size in sizes:
+    def predict(size,indices):
         inputs = []
         for c in 'ABCD':
             uploaded_files[c].seek(0)
             inputs.append(preprocess_uploaded_image(uploaded_files[c],size=size,mask=masks[c]))
         x = torch.from_numpy(np.stack(inputs)).unsqueeze(0).to(device)
-        style = model.style_encoder(x).expand(len(characters),-1)
-        z = model.fc(torch.cat([style,model.char_embedding.weight],1)).reshape(len(characters),-1,4,4)
-        predictions.append(torch.cat([model.decoder(t.contiguous(memory_format=torch.channels_last)) for t in z[start:].split(2)])[:,0].cpu().numpy())
-    results = [best(samples,ch) for samples,ch in zip(zip(*predictions),characters[start:])]
+        style = model.style_encoder(x).expand(len(indices),-1)
+        z = model.fc(torch.cat([style,model.char_embedding.weight[indices]],1)).reshape(len(indices),-1,4,4)
+        return torch.cat([model.decoder(t.contiguous(memory_format=torch.channels_last)) for t in z.split(2)])[:,0].cpu().numpy()
+    indices=list(range(start,len(characters)))
+    predictions=[predict(size,indices) for size in sizes]
+    if GEN_MODE=='Fast':
+        # Retry fragile letters and predictions with unexpected components.
+        samples={i:[a] for i,a in zip(indices,predictions[0])}
+        retry=[i for i in indices if characters[i] in FRAGILE or smooth(samples[i][0],characters[i])[1]]
+        for size in (170,120):
+            if not retry: break
+            for i,a in zip(retry,predict(size,retry)):
+                samples[i].append(a)
+            retry=[i for i in retry if characters[i] in 'KPRgm' or smooth(samples[i][-1],characters[i])[1]]
+        results=[best(samples[i],characters[i]) for i in indices]
+    else:
+        results = [best(samples,ch) for samples,ch in zip(zip(*predictions),characters[start:])]
     if MATCH_WEIGHT:
         target=np.median([stroke_info(np.where(ref<0,0,255),c)[0] for c,ref in zip("ABCD",refs)])
         results=[match_weight(img,c,target) for c,img in zip(characters[start:],results)]
+    results=[finish_strokes(join_breaks(a,ch),ch) for ch,a in zip(characters[start:],results)]
+    if PERSONAL:
+        results=transfer_style(refs,dict(zip(characters[start:],results)))
+    if MATCH_WEIGHT:
+        results = [refine_weight(a,c,target) for c,a in zip(characters[start:],results)]
     if KEEP_REFS:
         results[:0] = [np.where(ref<0,0,255).astype(np.uint8) for ref in refs]
     return results
@@ -916,3 +1065,155 @@ STYLE_SIZE=170
 GEN_MODE="Automatic"
 KEEP_REFS=True
 
+# Derive Turkish letters without changing the trained class order.
+TR_BASE = dict(zip("ÇĞİÖŞÜçğıöşü", "CGIOSUcgIosu"))
+EXPORT = characters + "".join(TR_BASE)
+for letter, base in TR_BASE.items():
+    low, high = GLYPH_METRICS[base]
+    GLYPH_METRICS[letter] = ((0, GLYPH_METRICS["n"][1]) if letter=="ı"
+        else (low-165,high) if letter in "ÇçŞş" else (low,high+175))
+
+def accent(img, ch):
+    x,y,w,h=cv2.boundingRect((img<128).astype(np.uint8))
+    if not h: raise ValueError("Empty base")
+    shape=img[y:y+h,x:x+w]
+    if ch=="ı":
+        shape=cv2.resize(shape,(max(1,round(w*.72)),max(1,round(h*.72))))
+        return cv2.copyMakeBorder(shape,12,12,12,12,cv2.BORDER_CONSTANT,value=255)
+    low,high=GLYPH_METRICS[TR_BASE[ch]]
+    u=h/(high-low)
+    below=ch in "ÇçŞş"
+    extra=round((165 if below else 175)*u)
+    a=cv2.copyMakeBorder(shape,12 if below else 12+extra,12+extra if below else 12,14,14,cv2.BORDER_CONSTANT,value=255)
+    mid=14+w//2
+    t=max(4,round(52*u))
+    if below:
+        # Anchor the cedilla to the lowest stroke, even on slanted handwriting.
+        rows,cols=np.nonzero(shape<128)
+        candidates=np.where(rows>=h-1-max(1,round(18*u)))[0]
+        anchor=candidates[np.argmin(abs(cols[candidates]-w//2))]
+        mid=14+int(cols[anchor])
+        points=[(mid,12+int(rows[anchor]))]+[(mid+round(dx*u),11+h+round(dy*u)) for dx,dy in [(0,0),(-24,55),(26,75),(20,110),(-40,138)]]
+        cv2.polylines(a,[np.int32(points)],False,0,t)
+    elif ch in "Ğğ":
+        cv2.ellipse(a,(mid,12+t//2),(max(4,round(118*u)),max(4,round(104*u))),0,0,180,0,t)
+    else:
+        for dx in ([0] if ch=="İ" else [-104,104]):
+            cv2.circle(a,(mid+round(dx*u),12+round(50*u)),max(4,round(50*u)),0,-1)
+    return a
+
+def customize(img, weight, angle):
+    a=cv2.copyMakeBorder(img,10,10,10,10,cv2.BORDER_CONSTANT,value=255)
+    if weight:
+        kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3))
+        a=(cv2.erode if weight>0 else cv2.dilate)(a,kernel,iterations=abs(weight))
+    if angle:
+        h,w=a.shape
+        delta=np.tan(np.deg2rad(angle))
+        a=cv2.warpAffine(a,np.float32([[1,-delta,max(0,h*delta)],[0,1,0]]),(w+int(abs(h*delta))+1,h),borderValue=255)
+    if np.min(a)>=128: raise ValueError("Empty glyph")
+    return a
+
+
+def png_canvas(img, ch):
+    # Same scale and baseline as the TTF. Keep the original ink aspect ratio.
+    x,y,w,h=cv2.boundingRect((img<128).astype(np.uint8))
+    if not h:
+        raise ValueError('Empty glyph')
+    low, high=GLYPH_METRICS[ch]
+    scale=min((high-low)/h,850/w)*.2
+    width,height=max(1,round(w*scale)),max(1,round(h*scale))
+    left=(256-width)//2
+    top=188-round(.2*low)-height
+    tile=np.full((256,256),255,np.uint8)
+    tile[top:top+height,left:left+width]=cv2.resize(
+        img[y:y+h,x:x+w],(width,height),
+        interpolation=cv2.INTER_AREA if scale<1 else cv2.INTER_CUBIC)
+    return tile
+
+
+def join_breaks(img,ch):
+    # Join nearby fragments of normally continuous strokes only.
+    if ch not in 'WwKgP01': return img
+    mask=(img<128).astype(np.uint8)
+    h=cv2.boundingRect(mask)[3]
+    if ch in 'W1':
+        # Only close vertical interruptions, leaving adjacent stems separate.
+        mask=cv2.morphologyEx(mask,cv2.MORPH_CLOSE,np.ones((2*round(h*.08)+1,1),np.uint8))
+    for _ in range(3):
+        parts=cv2.findContours(mask,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]
+        if len(parts)<2: break
+        main=max(parts,key=cv2.contourArea)
+        a=main[:,0,:]
+        shortest=(float('inf'),None,None)
+        for part in parts:
+            if part is main: continue
+            b=part[:,0,:]
+            dist=((a[:,None]-b)**2).sum(axis=2)
+            i,j=np.unravel_index(dist.argmin(),dist.shape)
+            if dist[i,j]<shortest[0]: shortest=(dist[i,j],a[i],b[j])
+        dist,u,v=shortest
+        if dist>(h*.18)**2: break
+        radius=cv2.distanceTransform(mask,cv2.DIST_L2,3)
+        width=max(3,round(np.percentile(radius[mask>0],75)*1.55))
+        cv2.line(mask,tuple(u),tuple(v),1,width)
+    if ch=='w' and topology(mask)==(1,1):
+        x,y,w,h=cv2.boundingRect(mask)
+        for _ in range(4):
+            if mask.sum()<.46*w*h: break
+            thinner=cv2.erode(mask,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(3,3)))
+            if topology(thinner)!=(1,1): break
+            mask=thinner
+    return 255-255*mask
+
+
+def stem_slope(img):
+    # Estimate the left stem only in the middle band, away from terminals.
+    mask=img<128
+    _,top,_,h=cv2.boundingRect(mask.astype(np.uint8))
+    rows=np.arange(top+round(.22*h),top+round(.76*h))
+    rows=rows[mask[rows].any(axis=1)]
+    if len(rows)<max(8,.42*h): return None
+    xs=mask[rows].argmax(axis=1)
+    slope,offset=np.polyfit(rows,xs,1)
+    if abs(slope)>.35 or np.median(abs(xs-slope*rows-offset))>.045*h:
+        return None
+    return -slope
+
+def transfer_style(refs,generated):
+    source={ch:np.where(ref<0,0,255).astype(np.uint8) for ch,ref in zip("ABCD",refs)}
+    def proportions(images):
+        ratios=[]
+        for img in images:
+            _,_,w,h=cv2.boundingRect((img<128).astype(np.uint8))
+            if h and w: ratios.append(w/h)
+        return np.median(ratios) if ratios else 1.
+    # Use medians so a single unusually wide letter cannot dominate.
+    target=proportions(source.values())
+    current=proportions(generated[c] for c in 'EFGHJKLMNOPQRSTUVWXYZ')
+    width=float(np.clip(1+.75*(target/current-1),.86,1.16))
+    def stems(group,keys):
+        return [v for c in keys if (v:=stem_slope(group[c])) is not None]
+    ref=stems(source,'BD')
+    base=stems(generated,'EFL')
+    shear=0.
+    if len(ref)==2 and abs(ref[0]-ref[1])<.17 and len(base)>=2:
+        shear=float(np.clip(.85*(np.mean(ref)-width*np.median(base)),-.19,.19))
+    # Shearing also changes the bounding box. Estimate the final width
+    # on the same uppercase sample before rasterizing the whole alphabet.
+    projected=[]
+    for c in 'EFGHJKLMNOPQRSTUVWXYZ':
+        ys,xs=np.nonzero(generated[c]<128)
+        if len(xs):
+            projected.append((np.ptp(width*xs-shear*ys)+1)/(np.ptp(ys)+1))
+    if projected:
+        width=float(np.clip(width+(target-np.median(projected))/current,.84,1.20))
+    def transform(a):
+        h,w=a.shape
+        pad=round(h*abs(shear)/2)+3
+        matrix=np.float32([[width,-shear,pad+shear*h/2],[0,1,0]])
+        result=cv2.warpAffine(a,matrix,(round(w*width)+2*pad,h),borderValue=255)
+        if topology((a<128).astype(np.uint8))!=topology((result<128).astype(np.uint8)):
+            return a
+        return result
+    return [transform(a) for a in generated.values()]

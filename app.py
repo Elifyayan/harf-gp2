@@ -1,4 +1,4 @@
-import os, io, secrets, json, base64, asyncio
+import os, io, hashlib, json, base64, asyncio
 from pathlib import Path
 from PIL import Image
 from fontTools.ttLib import TTFont
@@ -18,10 +18,15 @@ def encode(data):
     return base64.b64encode(data).decode('ascii')
 
 def render(payload,options,fixes):
-    if not all(isinstance(v,dict) for v in (payload,options,fixes)) or set(payload)!=set("ABCD") or not set(fixes)<=set(e.characters):
+    if not all(isinstance(v,dict) for v in (payload,options,fixes)) or set(payload)!=set("ABCD") or not set(fixes)<=set(e.EXPORT):
         raise ValueError()
     size=int(options.get("size",170))
     if not 100<=size<=206: raise ValueError()
+    weight,angle,spacing=[int(options.get(k,0)) for k in ("stroke","angle","spacing")]
+    if not (-1<=weight<=3 and -10<=angle<=15 and 0<=spacing<=150): raise ValueError()
+    name_input=options.get("family","")
+    if not isinstance(name_input,str) or len(name_input)>28: raise ValueError()
+    family=" ".join("".join(c for c in name_input if c.isalnum() or c==" ").split())
     files={c:io.BytesIO(base64.b64decode(payload[c],validate=True)) for c in 'ABCD'}
     corrections={c:io.BytesIO(base64.b64decode(v,validate=True)) for c,v in fixes.items()}
     for f in [*files.values(),*corrections.values()]:
@@ -30,22 +35,33 @@ def render(payload,options,fixes):
             raise ValueError('Görsel biçimi veya boyutu uygun değil.')
         f.seek(0)
     results=e.generate_alphabet(model,files,size,"Single" if options.get("single") else ("Fast" if options.get("mode")!="quality" else "Automatic"),
-                                bool(options.get("weight",True)),bool(options.get("keep",True)))
-    for c,f in corrections.items():
+                                bool(options.get("weight",True)),bool(options.get("keep",True)),bool(options.get("personal",True)))
+    for c in e.EXPORT:
+        if c not in corrections:
+            if c in e.TR_BASE: results.append(e.accent(results[e.characters.index(e.TR_BASE[c])],c))
+            continue
+        f=corrections[c]
         sample=e.preprocess_uploaded_image(f,size=size)
         if e.np.ptp(sample)==0: raise ValueError()
-        results[e.characters.index(c)]=e.np.where(sample<0,0,255).astype(e.np.uint8)
-    font=TTFont(io.BytesIO(e.create_ttf_font_bytes(results)))
-    family='GP2 '+secrets.token_hex(3).upper()
+        if c in e.TR_BASE: results.append(None)
+        results[e.EXPORT.index(c)]=e.np.where(sample<0,0,255).astype(e.np.uint8)
+    results=[e.customize(a,weight,angle) for a in results]
+    font=TTFont(io.BytesIO(e.create_ttf_font_bytes(results,spacing)))
+    # Exclude timestamps and names from the persistent design identifier.
+    signature=hashlib.sha256(font.getTableData('glyf')+font.getTableData('hmtx')).hexdigest()
+    family=family or 'Harf '+str(int(signature[:12],16)%1000000).zfill(6)
+    ps='Harf'+hashlib.sha256((family+signature).encode()).hexdigest()[:12]+'-Regular'
+    font['name'].names=[r for r in font['name'].names if r.platformID!=1]
     for r in font['name'].names:
         if r.nameID in (1,3,4,6,16):
             name=family if r.nameID in (1,16) else family+' Regular'
-            if r.nameID in (3,6): name=family.replace(' ','')+'-Regular'
+            if r.nameID in (3,6): name=ps
             r.string=name.encode(r.getEncoding())
     buf=io.BytesIO()
     font.save(buf)
+    results=[e.png_canvas(a,c) for a,c in zip(results,e.EXPORT)]
     return dict(name=family,font=encode(buf.getvalue()),zip=encode(e.create_zip_from_results(results).getvalue()),
-        png={c:encode(e.image_to_png_bytes(a).getvalue()) for c,a in zip(e.characters,results)})
+        png={c:encode(e.image_to_png_bytes(a).getvalue()) for c,a in zip(e.EXPORT,results)})
 
 
 headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
@@ -74,7 +90,7 @@ async def create(request):
             return error(400)
 
 async def ready(request):
-    return JSONResponse({"ready":True},headers=headers)
+    return JSONResponse({"ready":True,"version":"TR11"},headers=headers)
 
 from starlette.middleware.cors import CORSMiddleware
 app=Starlette(routes=[Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])

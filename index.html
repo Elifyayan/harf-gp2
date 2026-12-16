@@ -13,7 +13,7 @@ button:disabled{opacity:.45}button[aria-pressed=true]{background:#d6efc1;border:
 .primary{background:#154d40;color:white;border:0;margin:14px 0;padding:16px}
 #msg{font-size:14px;margin:12px 0;color:#8f3c25}
 #sample{font-size:44px;background:white;padding:18px;border-radius:16px;overflow-wrap:anywhere;margin:12px 0;color:#171c19}
-#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}#grid a{font-size:12px;padding:4px}#grid img{display:block;width:100%}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}#grid a{font-size:12px;padding:4px}#grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:white}
 [hidden]{display:none!important}summary{padding:16px 0;cursor:pointer;font-weight:700}footer{margin-top:22px;font-size:13px;color:#54695f}
 body{padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(65px + env(safe-area-inset-bottom,0px))}
 header small{display:block;font-size:10px;letter-spacing:1px}
@@ -121,6 +121,108 @@ html[data-theme=vivid] body{background:none;color:#251950}
 #hint,#health{display:block;font:500 13px/1.45 system-ui;letter-spacing:0;margin:7px 0}
 #health:before{content:'';display:inline-block;width:9px;height:9px;border-radius:100%;background:#c97d13;margin-right:7px}
 #health[data-ready=true]:before{background:#148354}
+#controls #family{width:65%;height:42px;text-align:left;padding:10px}
+#controls label{flex-wrap:wrap}
+#controls input[type=range],#reading input[type=range]{height:24px;width:100%;accent-color:currentColor}
+#pad{margin:auto;padding:16px;border:1px solid #cec3ec;border-radius:22px;background:#fffefa;color:#25184a;width:min(94vw,480px)}
+#pad::backdrop{background:#20193e99}
+#ink{display:block;touch-action:none;width:100%;aspect-ratio:1;background:white;border:1px dashed #937bd7;border-radius:14px;margin:10px 0}
+#pad .row{display:flex;gap:6px}#pad button{flex:1;padding:8px;font-size:14px}
+#reading label{display:block;margin-top:14px}#reading input[type=color]{height:40px;padding:3px}
+#sketch{margin-top:10px}#sample{display:block}
+
+#text{display:block;width:100%;resize:vertical;font:inherit;background:white;color:inherit;border:1px solid #ada8bb;border-radius:14px;padding:12px 16px}
+#sample{max-height:44vh;overflow:auto;overflow-wrap:anywhere}
+#reading .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+#reading output{float:right;font-variant-numeric:tabular-nums;font-weight:bold}
+#reading input[type=range]{height:36px;padding:0;margin:0}
+#reading select,#reading button,#reading input[type=color]{width:100%;min-height:44px;margin-top:6px;border:1px solid #aaa6b6;border-radius:12px;color:inherit;background:white;font:inherit}
+#reading select{padding:7px}
+#reading .meter{margin:14px 0 6px;padding:12px;border:1px solid currentColor;border-radius:12px;font-weight:600}
+#reading .meter[data-low=true]{color:#962d13;background:#fff0e7}
+#result :focus-visible{outline:3px solid #6441cc;outline-offset:3px}
+@media(max-width:520px){#reading .sliders{grid-template-columns:1fr}#sample{padding:15px}}
+
+#result .spread{align-items:start;gap:clamp(18px,3vw,44px);grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr)}
+#profileTitle{font-size:14px;font-weight:650;margin:20px 0 10px}
+#profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+#profiles button{display:flex;align-items:center;gap:8px;text-align:left;font:600 14px/1.25 system-ui;padding:9px;min-height:58px;border-radius:15px;overflow-wrap:anywhere}
+#profiles b{font:20px Georgia;display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px}
+#pr_focus b{text-decoration:underline;text-underline-offset:4px}
+#pr_large b{font-size:26px;font-weight:bold}
+#pr_comfort b{letter-spacing:2px}
+#pr_custom b{font-style:italic}
+#profiles button[aria-pressed=true]{background:var(--accent);color:white;border-color:transparent;box-shadow:0 4px 12px #34207821}
+#result{--accent:#15584c;--wash:#eff8f4}
+[data-theme=vivid] #result{--accent:#5632bf;--wash:#f4f0ff}
+#result #sample{min-height:245px;max-height:max(245px,48vh);border-radius:20px}
+#reading{background:var(--wash);border:1px solid #8274aa36;border-radius:20px;padding:0 18px;font-size:14px;margin:0}
+#reading[open]{padding-bottom:16px}
+#reading summary{color:var(--accent);font-size:16px}
+#reading .duo{gap:0 14px}
+#reading label{margin-top:8px;font-weight:550}
+#reading output{color:var(--accent)}
+#reading input[type=range]{accent-color:var(--accent)}
+#reading .meter{border:0;color:#075846;background:#cdf4e4}
+#reading .meter[data-level=good]{background:#dceaff;color:#163f86}
+#reading .meter[data-level=low]{background:#ffe0d5;color:#912900}
+#reading #boost{background:var(--accent);color:white;font-weight:600}
+#files{margin:22px 0 0}
+@media(max-width:1000px){#profiles button{flex-direction:column;text-align:center;font-size:13px;padding:8px 3px}}
+@media(max-width:799px){#result #sample{min-height:165px}#reading{margin-top:16px}}
+@media(min-width:800px) and (max-width:920px),(max-width:390px){#reading .sliders{grid-template-columns:1fr}}
+
+#compareTools label{display:inline-flex;align-items:center;gap:10px;min-height:46px;cursor:pointer;font-weight:650;color:var(--accent)}
+#compare{width:21px;height:21px;accent-color:var(--accent);margin:0}
+#panes>div{min-width:0;display:flex;flex-direction:column}
+.paneTitle{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;font-size:15px;font-weight:700;margin:6px 0}
+.paneTitle small{padding:5px 9px;border-radius:10px;background:#eeeef3;letter-spacing:0}
+#activeLabel{color:var(--accent);background:var(--wash)}
+#original{font:normal 38px/1.6 CustomGP,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;background:white;color:#151515;border:1px solid #cccbd6;border-radius:20px}
+#result[data-compare=true] .spread{display:block}
+#result[data-compare=true] :is(#original,#sample){flex:auto;min-height:210px;max-height:max(210px,42vh);padding:20px;margin:0}
+#result[data-compare=true] #panes{display:grid;gap:18px;margin-bottom:18px}
+@media(min-width:720px){
+ #result[data-compare=true] #panes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #result[data-compare=true] .spread>div:nth-child(2){display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);align-items:start;gap:22px}
+ #result[data-compare=true] #files{margin:0}
+}
+@media(min-width:1050px){#result[data-compare=true] #profiles{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:719px){#result[data-compare=true] :is(#original,#sample){min-height:128px;padding:14px}}
+#saveText{margin:12px 0 18px;padding:16px;border-radius:18px;background:var(--wash)}
+#saveActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#saveActions button{color:var(--accent);background:white;border:1px solid var(--accent);min-height:46px}
+#saveActions #savePDF{background:var(--accent);color:white}
+#saveInfo,#saveStatus{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#saveStatus:not(:empty){margin-top:8px;font-weight:650}
+
+#nameField{display:block;margin:16px 0 4px;font-weight:650}
+#family{margin-top:6px;text-align:left;padding:12px;font-size:16px;cursor:text}
+#nameHelp,#readerTip{font-size:14px;line-height:1.45}
+#fontIdentity{font:26px Georgia;margin:12px 0;overflow-wrap:anywhere}
+#openReader,#nextLine{background:var(--accent);color:white;min-height:48px}
+body:has(#reader[open]){overflow:hidden}
+#reader[open]{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;background:var(--wash);color:inherit;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;padding:clamp(12px,3vw,32px);padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
+#reader>*{width:min(100%,960px);min-width:0;justify-self:center}
+#closeReader{width:auto;padding:10px 18px}
+#lineProgress{height:7px;accent-color:var(--accent)}
+#readerWindow{position:relative;overflow:hidden;border-radius:18px;cursor:pointer;--step:60px;box-shadow:0 4px 25px #24154a0a}
+#readerWindow:after{content:"";position:absolute;left:0;right:0;top:calc(50% - var(--step)/2);height:var(--step);border-inline:5px solid currentColor;pointer-events:none}
+#readerText{position:absolute;left:4%;right:4%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+#readerWindow{isolation:isolate}
+#readerWindow:before{content:"";position:absolute;inset:0;z-index:1;background-color:inherit;opacity:.74;clip-path:polygon(0 0,100% 0,100% calc(50% - var(--step)/2),0 calc(50% - var(--step)/2),0 calc(50% + var(--step)/2),100% calc(50% + var(--step)/2),100% 100%,0 100%);pointer-events:none}
+#lineSpeech{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#readerNav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+#readerNav button{font-size:16px;min-height:48px;padding:8px 3px}
+#readerNav button:disabled{opacity:.48}
+#readerTip{text-align:center}
+@media(max-height:480px){#readerTip{display:none}#reader[open]{gap:4px;padding-block:6px}}
+@media(max-width:420px){#readerNav button,#lineCount{font-size:13px}#readerNav{gap:5px}}
+#prefPanel{margin:12px 0 18px;padding:12px 16px;background:var(--wash);border-radius:16px;grid-column:1;grid-row:2}
+#prefPanel label{display:flex;align-items:center;gap:10px;font-weight:650;cursor:pointer;min-height:44px}
+#remember{accent-color:var(--accent);width:21px;height:21px;flex-shrink:0;margin:0}
+#prefStatus{font-size:14px;line-height:1.45;padding:0 0 4px 31px}
+#result[data-compare=true] #files{grid-column:2;grid-row:1}
 </style>
 <header><div>Harf<small>FONT STÜDYOSU · GP2</small></div><div class="tools"><select id="theme" aria-label="Tema / Theme"><option id="vivid" value="vivid">Canlı</option><option id="classic" value="classic">Klasik</option></select><div id="languages" role="group" aria-label="Dil / Language"><button id="tr" lang="tr" aria-label="Türkçe">TR</button><button id="en" lang="en" aria-label="English">EN</button></div></div></header>
 <main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
@@ -131,7 +233,12 @@ html[data-theme=vivid] body{background:none;color:#251950}
 <div id="modes"><button id="fast" aria-pressed="true">Hızlı</button><button id="quality" aria-pressed="false">Kalite</button></div>
 <span id="hint"></span><span id="health" role="status"></span>
 <details id="controls"><summary id="tune"></summary>
-<label><input id="weight" type="checkbox" checked><span id="weightLabel"></span></label>
+
+<label><span id="strokeTitle"></span> <output>0</output><input type="range" id="stroke" min="-1" max="3" value="0"></label>
+<label><span id="angleTitle"></span> <output>0</output><input type="range" id="angle" min="-10" max="15" value="0"></label>
+<label><span id="spacingTitle"></span> <output>0</output><input type="range" id="spacing" min="0" max="150" value="0"></label>
+<label><input id="personal" type="checkbox" checked><span id="personalLabel"></span></label>
+<label><input id="weight"  type="checkbox" checked><span id="weightLabel"></span></label>
 <label><input id="keep" type="checkbox" checked><span id="keepLabel"></span></label>
 <label><input id="single" type="checkbox"><span id="singleLabel"></span></label>
 <label><span id="sizeLabel"></span><output id="value">170 px</output><input id="size" type="range" min="100" max="206" step="2" value="170"></label>
@@ -139,15 +246,49 @@ html[data-theme=vivid] body{background:none;color:#251950}
 <div class="row"><button id="cam">Fotoğraf çek</button><button id="pick">Galeriden seç</button></div>
 <input hidden type="file" accept="image/*" capture="environment" id="camera">
 <input hidden type="file" accept="image/*" id="gallery">
-<button id="go" class="primary" disabled>Fontu oluştur</button>
+<button id="sketch"><span id="sketchTitle"></span></button>
+<dialog id="pad"><strong id="target"></strong><canvas width="600" height="600" id="ink"></canvas><div class="row">
+<button id="cancelPad"><span id="cancelTitle"></span></button>
+<button id="clearPad"><span id="clearTitle"></span></button>
+<button id="savePad" class="primary"><span id="saveTitle"></span></button></div></dialog>
+<label id="nameField"><span id="famTitle"></span><input id="family" maxlength="28" placeholder="Harf Studio" aria-describedby="nameHelp"></label><div id="nameHelp"></div>
+<button id="go"  class="primary" disabled>Fontu oluştur</button>
 </div></main>
 <div role="status" id="msg"></div>
 <section id="result" hidden><div class="spread"><div><div class="eyebrow" id="step2"></div>
 <h1>Fontun hazır.</h1>
-<input id="text" value="Hello World! 123" maxlength="120" aria-label="Önizleme metni">
-<div id="sample"></div><p id="note"></p>
-</div><div><div class="eyebrow" id="exportTitle"></div><a class="primary" id="ttf">Fontu indir · TTF</a><a id="zip">62 karakteri indir · ZIP</a>
-<details><summary id="fixTitle"></summary><div id="replace"><select id="glyph" aria-label="Karakter / Character"></select><button id="fix"></button></div><input hidden id="fixFile" type="file" accept="image/*"></details></div></div>
+<div id="profileTitle"></div><div id="profiles" role="group" aria-labelledby="profileTitle"><button type="button" id="pr_standard" aria-pressed="false"><b aria-hidden="true" style="background:#ede7ff;color:#5831b2">Aa</b><span id="label_standard"></span></button><button type="button" id="pr_comfort" aria-pressed="false"><b aria-hidden="true" style="background:#ffe9bd;color:#833e00">Aa</b><span id="label_comfort"></span></button><button type="button" id="pr_focus" aria-pressed="false"><b aria-hidden="true" style="background:#c9f3ea;color:#08594b">Aa</b><span id="label_focus"></span></button><button type="button" id="pr_contrast" aria-pressed="false"><b aria-hidden="true" style="background:#191725;color:#fff">Aa</b><span id="label_contrast"></span></button><button type="button" id="pr_large" aria-pressed="false"><b aria-hidden="true" style="background:#ffdeeb;color:#9b184b">Aa</b><span id="label_large"></span></button><button type="button" id="pr_custom" aria-pressed="false"><b aria-hidden="true" style="background:#dceaff;color:#21458c">Aa</b><span id="label_custom"></span></button></div><textarea id="text" rows="2" maxlength="1500" aria-label="Önizleme metni">Hello World! 123</textarea>
+<div id="compareTools"><label><input type="checkbox" id="compare" aria-controls="panes"><span id="compareText"></span></label></div>
+<div id="panes">
+<div id="basePane" hidden><div class="paneTitle"><span id="originalTitle"></span><small>38 px</small></div>
+<div id="original" tabindex="0" role="region" aria-labelledby="originalTitle"></div></div>
+<div><div id="adjustedHead" class="paneTitle" hidden><span id="adjustedTitle"></span><small id="activeLabel"></small></div>
+<div id="sample" tabindex="0" role="region"></div></div>
+</div><p id="note"></p>
+<button type="button" id="openReader" aria-haspopup="dialog"></button>
+<dialog id="reader" aria-labelledby="readerTitle">
+<div class="row"><strong id="readerTitle"></strong><button id="closeReader" type="button" autofocus></button></div>
+<progress id="lineProgress" max="1" aria-labelledby="lineCount"></progress>
+<div id="readerWindow"><div id="readerText" aria-hidden="true"></div></div>
+<div id="lineSpeech" aria-live="polite" aria-atomic="true"></div>
+<div id="readerNav"><button id="prevLine" type="button"></button><span id="lineCount"></span><button id="nextLine" type="button"></button></div>
+<div id="readerTip"></div></dialog>
+<section id="saveText" aria-labelledby="downloadTitle"><strong id="downloadTitle"></strong>
+<div id="saveActions"><button type="button" id="savePDF"></button><button type="button" id="savePNG"></button></div>
+<div id="saveInfo"></div><div role="status" id="saveStatus"></div></section>
+</div><div><details id="reading" open><summary><span id="readingTitle"></span></summary>
+<div class="duo sliders"><label><span id="zoomTitle"></span><output aria-hidden="true">38</output><input type="range" aria-labelledby="zoomTitle" id="zoom" min="18" max="72" value="38"></label>
+<label><span id="thicknessTitle"></span><output aria-hidden="true">0</output><input type="range" aria-labelledby="thicknessTitle" id="thickness" min="0" max="6" value="0"></label>
+<label><span id="trackingTitle"></span><output aria-hidden="true">0</output><input type="range" aria-labelledby="trackingTitle" id="tracking" min="0" max="16" value="0"></label>
+<label><span id="wordsTitle"></span><output aria-hidden="true">3</output><input type="range" aria-labelledby="wordsTitle" id="words" min="0" max="32" value="3"></label>
+<label><span id="linesTitle"></span><output aria-hidden="true">160</output><input type="range" aria-labelledby="linesTitle" id="lines" min="120" max="260" value="160"></label>
+<label><span id="alignTitle"></span><select id="align"><option id="leftOption" value="left"></option><option id="centerOption" value="center"></option><option id="rightOption" value="right"></option></select></label></div>
+<div class="duo">
+<label><span id="colorTitle"></span><input type="color" id="fg" value="#241944"></label>
+<label><span id="paperTitle"></span><input type="color" id="bg" value="#fffaf0"></label></div>
+<div class="meter" id="ratio" role="status"></div>
+<div class="duo"><button type="button" id="boost"></button><button type="button" id="resetRead"></button></div></details><section id="prefPanel"><label><input type="checkbox" autocomplete="off" id="remember" aria-describedby="prefStatus"><span id="prefTitle"></span></label><div id="prefStatus" role="status"></div></section><div id="files"><div class="eyebrow" id="exportTitle"></div><div id="fontIdentity"></div><a class="primary" id="ttf">Fontu indir · TTF</a><a id="zip">74 karakteri indir · ZIP</a>
+<details><summary id="fixTitle"></summary><div id="replace"><select id="glyph" aria-label="Karakter / Character"></select><button id="fix"></button></div><input hidden id="fixFile" type="file" accept="image/*"></details></div></div></div>
 <details id="alphabet" open><summary id="pngTitle">Tek tek PNG indir</summary><div id="grid"></div></details>
 <button id="back">Harflere dön</button>
 </section>
@@ -172,6 +313,33 @@ $('theme').onchange=()=>{
 const api=location.hostname==='harf-gp2.onrender.com'?'':'https://harf-gp2.onrender.com'
 let mode='fast',ready=!api,paused=false,checking
 const labels={
+ '#prefTitle':['Okuma ayarlarımı hatırla','Remember my reading settings'],
+ '#nameHelp':['İsteğe bağlı. Boş bırakırsan fontuna sabit bir Harf numarası verilir.','Optional. Leave blank for a stable Harf number.'],
+ '#readerTitle':['Odaklanarak okuma','Focus reading'],
+ '#openReader':['Odaklanarak oku','Start focus reading'],
+ '#closeReader':['Kapat','Close'],
+ '#prevLine':['← Önceki','← Previous'],'#nextLine':['Sonraki →','Next →'],
+ '#readerTip':['Bir satıra dokun veya yön tuşlarıyla ilerle.','Tap a line or use the arrow keys.'],
+ '#downloadTitle':['Kişiselleştirilmiş metni indir','Download your styled text'],
+ '#savePDF':['PDF indir','Download PDF'],'#savePNG':['PNG indir','Download PNG'],
+ '#saveInfo':['Seçili ayarlarla tüm metin kaydedilir. PDF için A4, PNG için tek görsel kullanılır. TTF değişmez.','Save the full text with your settings as an A4 PDF or a single PNG. The TTF stays unchanged.'],
+ '#compareText':['Orijinal fontla karşılaştır','Compare with original font'],
+ '#originalTitle':['Orijinal font','Original font'],
+ '#adjustedTitle':['Okuma ayarlarıyla','With reading settings'],
+ '#profileTitle':['Okuma profilleri','Reading profiles'],
+ '#label_custom':['Özel','Custom'],
+ '#label_large':['Büyük yazı','Large print'],
+ '#label_contrast':['Yüksek kontrast','High contrast'],
+ '#label_focus':['Odak','Focus'],
+ '#label_comfort':['Rahat','Comfort'],
+ '#label_standard':['Standart','Standard'],
+ '#trackingTitle':['Harf aralığı (px)','Letter spacing (px)'],
+ '#thicknessTitle':['Ek kalınlık (%)','Extra stroke (%)'],
+ '#alignTitle':['Hizalama','Alignment'],
+ '#leftOption':['Sola','Left'],'#centerOption':['Ortaya','Center'],'#rightOption':['Sağa','Right'],
+ '#boost':['Kontrastı artır','Boost contrast'],'#resetRead':['Ayarları sıfırla','Reset settings'],
+"#famTitle": ["Font adı", "Font name"], "#strokeTitle": ["Kalınlık", "Stroke weight"], "#angleTitle": ["Eğim (°)", "Slant (°)"], "#spacingTitle": ["Harf aralığı", "Letter spacing"], "#sketchTitle": ["Elle çiz", "Draw by hand"], "#cancelTitle": ["Vazgeç", "Cancel"], "#clearTitle": ["Temizle", "Clear"], "#saveTitle": ["Kullan", "Use"], "#readingTitle": ["Okuma ayarları", "Reading settings"], "#zoomTitle": ["Yazı boyutu (px)", "Text size (px)"], "#wordsTitle": ["Kelime aralığı (px)", "Word spacing (px)"], "#linesTitle": ["Satır yüksekliği (%)", "Line height (%)"], "#colorTitle": ["Metin", "Text"], "#paperTitle": ["Arka plan", "Background"],
+
  '#fast':['Hızlı','Fast'],'#quality':['Kalite','Quality'],
  '#vivid':['Canlı','Vivid'],'#classic':['Klasik','Classic'],
  'header small':['FONT STÜDYOSU · GP2','FONT STUDIO · GP2'],
@@ -179,19 +347,20 @@ const labels={
  '#editor p':['Beyaz kâğıda koyu kalemle yaz. Her kareye tek bir büyük harf sığdır.','Use dark ink on white paper. Photograph one capital letter at a time.'],
  '#cam':['Fotoğraf çek','Take photo'],'#pick':['Görsel seç','Choose image'],
  '#go':['Fontu oluştur','Create font'],'#result h1':['Fontun hazır.','Your font is ready.'],
- '#ttf':['Fontu indir · TTF','Download font · TTF'],'#zip':['62 karakteri indir · ZIP','Download all 62 characters · ZIP'],
+ '#ttf':['Fontu indir · TTF','Download font · TTF'],'#zip':['74 karakteri indir · ZIP','Download all 74 characters · ZIP'],
  '#step1':['01 / HARFLERİN','01 / YOUR LETTERS'],
  '#step2':['02 / ÖNİZLEME','02 / PREVIEW'],
  '#exportTitle':['DOSYALAR','FILES'],
  '#fixTitle':['Tek harfi düzelt','Correct one character'],
  '#fix':['Yeni görsel yükle','Upload replacement'],
  '#tune':['İnce ayarlar','Fine-tuning'],
+ '#personalLabel':['El yazımın genişliğini ve eğimini uygula','Match my handwriting width and slant'],
  '#weightLabel':['Kalem kalınlığını eşleştir','Match stroke width'],
  '#keepLabel':['Orijinal A–D harflerini koru','Keep original A–D'],
  '#singleLabel':['Tek boyutta üret','Generate at a single size'],
  '#sizeLabel':['Referans boyutu','Reference size'],
  '#pngTitle':['Tek tek PNG indir','Download individual PNGs'],'#back':['Harflere dön','Back to letters'],
- 'footer':['Fotoğraflar font üretmek için Render sunucusuna gönderilir. Uygulama fotoğrafları veya sonuçları diske kaydetmez. Sayfayı kapatmadan dosyalarını indir.','Photos are sent to Render for processing. This app does not save photos or results to disk. Download your files before leaving.']
+ 'footer':['Görseller font üretimi için uygulama sunucusuna gönderilir. Uygulama fotoğrafları veya sonuçları diske kaydetmez. Sayfayı kapatmadan dosyalarını indir.','Photos are sent to the app server for processing. This app does not save photos or results to disk. Download your files before leaving.']
 }
 const messages={
  connect:['Bağlanmak için bilgisayardaki QR kodunu okut.','Scan the QR code on your computer to connect.'],
@@ -210,11 +379,14 @@ const translate=pair=>pair[lang==='tr'?0:1]
 function statusText(k){statusKey=k;$('msg').textContent=k?translate(messages[k]||messages.failed):''}
 function language(next){
  lang=next
+ preferenceStatus(prefState)
  document.documentElement.lang=lang
  for(const [selector,pair] of Object.entries(labels))document.querySelector(selector).textContent=translate(pair)
  for(const code of ['tr','en'])$(code).setAttribute('aria-pressed',code===lang)
  $('text').setAttribute('aria-label',translate(['Önizleme metni','Preview text']))
- if(!edited)$('text').value=translate(['Merhaba! 123','Hello World! 123'])
+ if(!edited)$('text').value=translate(['Çığ, Şule, Özgür ve İpek! 123','Hello World! 123'])
+ $('sample').setAttribute('aria-label',translate(['Font önizlemesi','Font preview']))
+ reading()
  updatePreview();statusText(statusKey);draw();showMode()
 }
 for(const code of ['tr','en'])$(code).onclick=()=>{language(code);try{localStorage.setItem('harf-lang',code)}catch{}}
@@ -244,10 +416,11 @@ function wake(){
 for(const id of ['fast','quality'])$(id).onclick=()=>{
  mode=id;$('single').checked=false;resultReady=false;showMode()
 }
-const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÇĞİÖŞÜçğıöşü'
 for(const c of alphabet)$('glyph').add(new Option(c,c))
 const fixes={}
 $('size').oninput=()=>$('value').textContent=$('size').value+' px'
+$('family').oninput=()=>{resultReady=false}
 $('controls').onchange=()=>{draw();resultReady=false;for(const k in fixes)delete fixes[k]}
 $('fix').onclick=()=>$('fixFile').click()
 let active='A', busy=false, urls=[], face
@@ -265,8 +438,8 @@ function draw(){
  const n=Object.keys(photos).length
  $('count').textContent=n+' / 4 '+(lang==='tr'?'HAZIR · '+active+' SEÇİLİ':'READY · '+active+' SELECTED')
  $('modes').hidden=$('single').checked;$('hint').hidden=$('single').checked
- $('go').disabled=busy||n!==4
- $('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
+ $('family').disabled=busy; $('go').disabled=busy||n!==4
+ $('sketch').disabled=$('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
  for(const input of document.querySelectorAll('#controls input'))input.disabled=busy
 }
 
@@ -304,13 +477,15 @@ function link(el,b64,mime,name){
 }
 $('text').oninput=()=>{edited=true;updatePreview()}
 function updatePreview(){
- $('sample').textContent=$('text').value
- $("note").textContent=[...$('text').value].some(c=>!/[a-zA-Z0-9 ]/.test(c)&&!".,:;!?-'\x22()/+=".includes(c))?translate(['Bazı karakterler bu fontta yok. Türkçeye özgü harfler desteklenmiyor.','Some characters are unavailable. Turkish-specific letters are not supported.']):''
+ $('openReader').disabled=!$('text').value.trim()||$('panes').hidden
+ $('saveStatus').textContent=''
+ $('original').textContent=$('sample').textContent=$('text').value
+ $("note").textContent=[...$('text').value].some(c=>!/[a-zA-Z0-9ÇĞİÖŞÜçğıöşü\s]/.test(c)&&!".,:;!?-'\x22()/+=".includes(c))?translate(['Bazı karakterler bu fontta yok.','Some characters are unavailable.']):''
 }
 $('go').onclick=()=>generate()
 async function generate(changes={}){
  const correcting=Object.keys(changes).length>0
- const opts={mode,size:Number($('size').value),single:$('single').checked,weight:$('weight').checked,keep:$('keep').checked}
+ const opts={mode,personal:$("personal").checked,family:$("family").value,stroke:+$("stroke").value,spacing:+$("spacing").value,angle:+$("angle").value,size:Number($('size').value),single:$('single').checked,weight:$('weight').checked,keep:$('keep').checked}
  const payload={letters:Object.fromEntries(letters.map(c=>[c,photos[c].split(',')[1]])),options:opts,fixes:{...fixes,...changes}}
  busy=true;draw();statusText('wait')
  try{
@@ -325,20 +500,23 @@ async function generate(changes={}){
   const data=await r.json()
   Object.assign(fixes,changes)
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
+  exportFont=readFont(data.font)
+  $('fontIdentity').textContent=data.name
   const font=link($('ttf'),data.font,'font/ttf',data.name+'.ttf')
   link($('zip'),data.zip,'application/zip',data.name+'.zip')
   $('grid').replaceChildren()
   for(const c of alphabet){
    const a=document.createElement('a'),img=new Image()
-   img.src=link(a,data.png[c],'image/png',c+(/[a-z]/.test(c)?'_lower':'')+'.png')
+   img.width=256;img.height=256;img.style.height="auto"
+   img.src=link(a,data.png[c],'image/png',c+(/[a-zçğıöşü]/.test(c)?'_lower':'')+'.png')
    a.append(img,c);$('grid').append(a)
   }
   statusText('')
   try{
    if(face)document.fonts.delete(face)
    face=new FontFace('CustomGP','url('+font+')');await face.load();document.fonts.add(face)
-   $('sample').style.fontFamily='CustomGP';$('sample').hidden=false
-  }catch{$('sample').hidden=true;statusText('preview')}
+   $('sample').style.fontFamily='CustomGP';$('sample').hidden=false;$('panes').hidden=$('compareTools').hidden=false
+  }catch{$('panes').hidden=$('compareTools').hidden=true;statusText('preview')}
   updatePreview()
   resultReady=true
   if(!correcting)history.pushState({harfResult:true},'')
@@ -354,6 +532,415 @@ function showPage(result){
 }
 window.addEventListener('popstate',ev=>showPage(Boolean(ev.state?.harfResult && resultReady)))
 $('back').onclick=()=>history.back()
+let exportFont=null
+function readFont(b64){
+ const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)), view=new DataView(bytes.buffer)
+ const u=i=>view.getUint16(i), tables={}
+ for(let i=12;i<12+16*u(4);i+=16)tables[String.fromCharCode(...bytes.slice(i,i+4))]=view.getUint32(i+8)
+ const unit=u(tables.head+18), count=u(tables.hhea+34)
+ const cmap=tables.cmap, glyphs=new Map()
+ for(let i=0;i<u(cmap+2);i++){
+  const t=cmap+view.getUint32(cmap+8+8*i)
+  if(u(t)!==4)continue
+  const n=u(t+6)/2
+  for(let j=0;j<n;j++){
+   const end=t+14+2*j,start=end+2*n+2,delta=start+2*n,off=delta+2*n
+   for(let cp=u(start);cp<=u(end)&&cp<65535;cp++){
+    const raw=u(off)?u(off+u(off)+2*(cp-u(start))):cp
+    const id=raw?(raw+u(delta))&65535:0
+    if(id)glyphs.set(String.fromCharCode(cp),{id,w:u(tables.hmtx+4*Math.min(id,count-1))/unit})
+   }
+  }
+  break
+ }
+ return {bytes,glyphs}
+}
+function arrange(font,text,opt){
+ const size=+opt.zoom,step=size*opt.lines/100,stroke=size*opt.thickness/100
+ const rows=[],width=794,margin=48,limit=width-2*margin-size*.3-stroke
+ const advance=c=>font.glyphs.get(c).w*size+(+opt.tracking)+(c===' '?+opt.words:0)
+ for(const paragraph of text.split('\n')){
+  let row=[],used=0
+  function flush(){
+   const x=opt.align==='center'?(width-used)/2:opt.align==='right'?width-margin-used-size*.15:margin+size*.15
+   rows.push({row,x});row=[];used=0
+  }
+  for(const token of paragraph.match(/ +|[^ ]+/g)||[]){
+   const len=[...token].reduce((a,c)=>a+advance(c),0)
+   if(used&&used+len>limit&&token[0]!==' ')flush()
+   for(const c of token){
+    const dx=advance(c)
+    if(used+dx>limit){flush();if(c===' ')continue}
+    row.push({c,dx,id:font.glyphs.get(c).id});used+=dx
+   }
+  }
+  flush()
+ }
+ return {font,opt,size,step,stroke,rows,width,margin,baseline:step/2+size*.30}
+}
+const hex4=n=>n.toString(16).padStart(4,'0')
+function makePdf({font,opt,size,step,stroke,rows,width,margin,baseline}){
+ const enc=new TextEncoder(),parts=[],offsets=[0]
+ let position=0
+ function add(v){const a=typeof v==='string'?enc.encode(v):v;parts.push(a);position+=a.length}
+ function obj(id,s,data){
+  offsets[id]=position;add(id+' 0 obj\n')
+  if(data){add('<< '+s+' /Length '+data.length+' >>\nstream\n');add(data);add('\nendstream')}
+  else add('<< '+s+' >>')
+  add('\nendobj\n')
+ }
+ const height=1123,per=Math.floor((height-2*margin)/step),pages=Math.ceil(rows.length/per)
+ const rgb=h=>h.slice(1).match(/../g).map(n=>(parseInt(n,16)/255).toFixed(5)).join(' ')
+ add('%PDF-1.7\n')
+ obj(1,'/Type /Catalog /Pages 2 0 R')
+ obj(2,'/Type /Pages /Count '+pages+' /Kids ['+Array.from({length:pages},(_,i)=>(8+2*i)+' 0 R').join(' ')+']')
+ obj(3,'/Type /Font /Subtype /Type0 /BaseFont /Harf /Encoding /Identity-H /DescendantFonts [4 0 R] /ToUnicode 7 0 R')
+ const entries=[...font.glyphs].sort((a,b)=>a[1].id-b[1].id)
+ obj(4,'/Type /Font /Subtype /CIDFontType2 /BaseFont /Harf /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /CIDToGIDMap /Identity /FontDescriptor 5 0 R /W ['+entries.map(([,g])=>g.id+' ['+Math.round(g.w*1000)+']').join(' ')+']')
+ obj(5,'/Type /FontDescriptor /FontName /Harf /Flags 4 /FontBBox [-200 -400 1300 1100] /ItalicAngle 0 /Ascent 880 /Descent -293 /CapHeight 684 /StemV 80 /FontFile2 6 0 R')
+ obj(6,'/Length1 '+font.bytes.length,font.bytes)
+ let map='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /HarfUCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n'
+ for(let i=0;i<entries.length;i+=100){
+  const chunk=entries.slice(i,i+100)
+  map+=chunk.length+' beginbfchar\n'+chunk.map(([c,g])=>'<'+hex4(g.id)+'> <'+hex4(c.charCodeAt(0))+'>').join('\n')+'\nendbfchar\n'
+ }
+ obj(7,'',enc.encode(map+'endcmap\nCMapName currentdict /CMap defineresource pop\nend end'))
+ for(let i=0;i<pages;i++){
+  const id=8+i*2
+  obj(id,'/Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F 3 0 R >> >> /Contents '+(id+1)+' 0 R')
+  let content='0.74972 0 0 0.74968 0 0 cm\n'+rgb(opt.bg)+' rg 0 0 795 1124 re f\n'+rgb(opt.fg)+' rg '+rgb(opt.fg)+' RG '+stroke+' w 1 j BT /F '+size+' Tf '+(stroke?2:0)+' Tr\n'
+  rows.slice(i*per,(i+1)*per).forEach(({row,x},j)=>{
+   content+='1 0 0 1 '+x.toFixed(3)+' '+(height-margin-baseline-j*step).toFixed(3)+' Tm ['
+   for(const {id,c,dx} of row)content+='<'+hex4(id)+'> '+(Math.round(font.glyphs.get(c).w*1000)-1000*dx/size).toFixed(3)+' '
+   content+='] TJ\n'
+  })
+  obj(id+1,'',enc.encode(content+'ET'))
+ }
+ const start=position
+ add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+ for(const pos of offsets.slice(1))add(String(pos).padStart(10,'0')+' 00000 n \n')
+ add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n')
+ return new Blob(parts,{type:'application/pdf'})
+}
+function pngFile(w,h,data){
+ const num=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255]
+ function chunk(tag,bytes){
+  const header=[...tag].map(c=>c.charCodeAt(0))
+  let crc=-1
+  for(const block of [header,bytes])for(const b of block){
+   crc^=b
+   for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+  }
+  return [new Uint8Array([...num(bytes.length),...header]),bytes,new Uint8Array(num(~crc))]
+ }
+ return new Blob([Uint8Array.of(137,80,78,71,13,10,26,10),
+  ...chunk('IHDR',Uint8Array.of(...num(w),...num(h),8,2,0,0,0)),
+  ...chunk('IDAT',data),...chunk('IEND',new Uint8Array())],{type:'image/png'})
+}
+async function makePng({opt,size,step,stroke,rows,width,margin,baseline}){
+ const height=Math.ceil(rows.length*step+2*margin)
+ const tiled=height>4000&&typeof CompressionStream!=='undefined'
+ const scale=tiled?Math.min(2,Math.max(.5,Math.sqrt(24000000/(width*height)))):Math.min(2,8192/height)
+ const w=Math.ceil(width*scale),h=Math.ceil(height*scale)
+ const cv=document.createElement('canvas')
+ cv.width=w
+ let writer,compressed
+ if(tiled){
+  const stream=new CompressionStream('deflate')
+  writer=stream.writable.getWriter()
+  compressed=new Response(stream.readable).arrayBuffer()
+ }
+ for(let top=0;top<h;top+=cv.height){
+  cv.height=tiled?Math.min(512,h-top):h
+  const ctx=cv.getContext('2d')
+  ctx.fillStyle=opt.bg;ctx.fillRect(0,0,w,cv.height)
+  ctx.setTransform(scale,0,0,scale,0,-top)
+  ctx.fillStyle=ctx.strokeStyle=opt.fg;ctx.lineWidth=stroke||1;ctx.lineJoin='round'
+  ctx.font=size+'px CustomGP'
+  rows.forEach(({row,x},i)=>{
+   const y=margin+baseline+i*step
+   if((y+size)*scale<top||(y-size)*scale>top+cv.height)return
+   for(const {c,dx} of row){
+    if(stroke)ctx.strokeText(c,x,y)
+    ctx.fillText(c,x,y);x+=dx
+   }
+  })
+  if(!tiled)return new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error()),'image/png'))
+  const pixels=ctx.getImageData(0,0,w,cv.height).data
+  const rgb=new Uint8Array((3*w+1)*cv.height)
+  for(let i=0,k=0;i<pixels.length;i+=4){
+   if(i%(4*w)===0)k++
+   rgb[k++]=pixels[i];rgb[k++]=pixels[i+1];rgb[k++]=pixels[i+2]
+  }
+  await writer.write(rgb)
+ }
+ await writer.close()
+ return pngFile(w,h,new Uint8Array(await compressed))
+}
+async function exportText(type){
+ const status=$('saveStatus')
+ const text=$('text').value.normalize('NFC').replace(/\r\n?/g,'\n').replace(/\t/g,'    ')
+ if(!text.trim()){status.textContent=translate(['Önce bir metin yaz.','Enter some text first.']);return}
+ $('savePDF').disabled=$('savePNG').disabled=true
+ status.textContent=translate(['Hazırlanıyor…','Preparing…'])
+ try{
+  if(!exportFont)throw Error()
+  const missing=[...new Set([...text].filter(c=>c!=='\n'&&!exportFont.glyphs.has(c)))]
+  if(missing.length){
+   status.textContent=translate(['Şu karakterleri değiştirip tekrar dene: ','Replace these unsupported characters: '])+missing.join(' ')
+   return
+  }
+  const layout=arrange(exportFont,text,Object.fromEntries(fields.map(k=>[k,$(k).value])))
+  let file
+  if(type==='pdf')file=makePdf(layout)
+  else{
+   if(!(await document.fonts.load('38px CustomGP')).length)throw Error()
+   file=await makePng(layout)
+  }
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(file);a.download='Harf-'+profileKey+'.'+type
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  status.textContent=translate(['Dosya hazır.','File ready.'])
+ }catch{status.textContent=translate(['Dosya hazırlanamadı. Tekrar dene.','Could not create the file. Try again.'])}
+ finally{$('savePDF').disabled=$('savePNG').disabled=false}
+}
+$('savePDF').onclick=()=>exportText('pdf')
+$('savePNG').onclick=()=>exportText('png')
+
+const reader=$('reader'), pageText=$('readerText')
+let positions=[],lineIndex=0,readingText='',lineStep=0
+function showLine(index){
+ lineIndex=Math.max(0,Math.min(positions.length-1,index))
+ const current=positions[lineIndex]
+ if(!current)return
+ pageText.style.top='calc(50% - '+((current.line+.5)*lineStep)+'px)'
+ $('lineCount').textContent=translate(['Satır ','Line '])+(lineIndex+1)+' / '+positions.length
+ $('lineSpeech').textContent=readingText.slice(current.start,current.end)
+ $('prevLine').disabled=lineIndex===0
+ $('nextLine').disabled=lineIndex===positions.length-1
+ $('lineProgress').value=(lineIndex+1)/positions.length
+}
+function measureReader(){
+ if(!reader.open)return
+ const anchor=positions[lineIndex]?.start||0
+ const node=pageText.firstChild,range=document.createRange()
+ const css=getComputedStyle(pageText)
+ lineStep=parseFloat(css.lineHeight)
+ const lines=[]
+ let first
+ for(let start=0;start<readingText.length;){
+  const end=start+(readingText.codePointAt(start)>65535?2:1)
+  if(!/\s/.test(readingText[start])){
+   range.setStart(node,start);range.setEnd(node,end)
+   const box=range.getBoundingClientRect()
+   if(first===undefined)first=box.top
+   const line=Math.round((box.top-first)/lineStep)
+   if(!lines.length||lines[lines.length-1].line!==line)lines.push({start,end,line})
+   else lines[lines.length-1].end=end
+  }
+  start=end
+ }
+ positions=lines
+ $('readerWindow').style.setProperty('--step',lineStep+'px')
+ const i=lines.findIndex(item=>item.end>anchor)
+ showLine(i<0?lines.length-1:i)
+}
+$('openReader').onclick=async()=>{
+ readingText=$('text').value.trim()
+ if(!readingText){$('text').focus();return}
+ await document.fonts.ready
+ positions=[];lineIndex=0
+ pageText.textContent=readingText
+ const style=getComputedStyle($('sample'))
+ for(const k of ['fontFamily','fontSize','letterSpacing','wordSpacing','textAlign','color','webkitTextStrokeWidth'])pageText.style[k]=style[k]
+ pageText.style.lineHeight=$('lines').value+'%'
+ $('readerWindow').style.backgroundColor=style.backgroundColor
+ $('readerWindow').style.color=style.color
+ reader.showModal()
+ measureReader()
+}
+$('closeReader').onclick=()=>reader.close()
+$('prevLine').onclick=()=>showLine(lineIndex-1)
+$('nextLine').onclick=()=>showLine(lineIndex+1)
+reader.onkeydown=e=>{
+ const target={ArrowUp:lineIndex-1,ArrowDown:lineIndex+1,ArrowRight:lineIndex+1,ArrowLeft:lineIndex-1,Home:0,End:positions.length-1}
+ if(Object.hasOwn(target,e.key)){e.preventDefault();showLine(target[e.key])}
+}
+$('readerWindow').onclick=e=>{
+ const rect=$('readerWindow').getBoundingClientRect()
+ const target=positions[lineIndex].line+Math.round((e.clientY-rect.top-rect.height/2)/lineStep)
+ const i=positions.findIndex(p=>p.line===target)
+ if(i>=0)showLine(i)
+}
+window.addEventListener('resize',()=>{if(reader.open)requestAnimationFrame(measureReader)})
+
+function luminance(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(h=>{
+  const v=parseInt(h,16)/255
+  return v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+ })
+ return .2126*r+.7152*g+.0722*b
+}
+const fields=['zoom','thickness','tracking','words','lines','align','fg','bg']
+const presets={
+ standard:[38,0,0,3,160,'left','#241944','#fffaf0'],
+ comfort:[36,1,1,6,185,'left','#38291e','#fff2d6'],
+ focus:[34,1,1,5,200,'left','#103e38','#e2f6f0'],
+ contrast:[38,2,1,5,175,'left','#000000','#ffffff'],
+ large:[54,1,2,9,185,'left','#251331','#fff8fc']
+}
+presets.custom=presets.standard.slice()
+let profileKey='standard'
+const prefKey='harf-reading-v1'
+const prefMessages={
+ off:['Profil ve karşılaştırma görünümünü hatırlamak için aç.','Enable to remember your profile and comparison view.'],
+ saved:['Bu tarayıcıya kaydedildi. Kapatırsan kayıt silinir.','Saved in this browser. Turn off to delete.'],
+ removed:['Kayıt silindi. Geçerli görünüm korunuyor.','Saved preferences removed. Current view kept.'],
+ blocked:['Tarayıcı kayda izin vermedi. Ayarlar bu sayfada geçerli.','Storage unavailable. Settings apply to this page only.'],
+ failed:['Kayıt silinemedi. Tarayıcının site verilerini kontrol et.','Could not delete preferences. Check your browser’s site data.'],
+ invalid:['Kayıt okunamadı. Yeniden kaydetmek için aç.','Invalid preferences. Enable to save again.']
+}
+let prefState='off'
+function preferenceStatus(state){
+ prefState=state
+ const message=translate(prefMessages[state])
+ if($('prefStatus').textContent!==message)$('prefStatus').textContent=message
+}
+function savePreferences(){
+ if(!$('remember').checked)return
+ try{
+  localStorage.setItem(prefKey,JSON.stringify({profile:profileKey,custom:presets.custom,compare:!!$('compare').checked}))
+  preferenceStatus('saved')
+ }catch{
+  $('remember').checked=false
+  preferenceStatus('blocked')
+ }
+}
+function restorePreferences(){
+ $('remember').checked=false
+ let raw
+ try{raw=localStorage.getItem(prefKey)}catch{preferenceStatus('blocked');return}
+ if(!raw)return
+ try{
+  const {profile,custom,compare}=JSON.parse(raw)
+  if(!Object.keys(presets).includes(profile)||typeof compare!=='boolean'||!Array.isArray(custom)||custom.length!==fields.length)throw Error()
+  const valid=custom.every((v,i)=>{
+   if(i===5)return ['left','center','right'].includes(v)
+   if(i>5)return typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)
+   const input=$(fields[i])
+   return (typeof v==='number'||typeof v==='string')&&/^\d+$/.test(v)&&+v>=+input.min&&+v<=+input.max
+  })
+  if(!valid)throw Error()
+  presets.custom=custom
+  $('compare').checked=compare
+  applyProfile(profile)
+  $('remember').checked=true
+  preferenceStatus('saved')
+ }catch{preferenceStatus('invalid')}
+}
+$('remember').onchange=()=>{
+ if($('remember').checked){savePreferences();return}
+ try{
+  localStorage.removeItem(prefKey)
+  preferenceStatus('removed')
+ }catch{
+  $('remember').checked=true
+  preferenceStatus('failed')
+ }
+}
+
+function compareView(){
+ const enabled=$('compare').checked
+ $('result').dataset.compare=String(enabled)
+ $('basePane').hidden=$('adjustedHead').hidden=!enabled
+ $('sample').setAttribute('aria-label',enabled?translate(labels['#adjustedTitle']):translate(['Font önizlemesi','Font preview']))
+}
+$('compare').onchange=()=>{compareView();savePreferences()}
+function selectProfile(key){
+ profileKey=key
+ for(const name of Object.keys(presets))$('pr_'+name).setAttribute('aria-pressed',String(name===key))
+}
+function applyProfile(key){
+ fields.forEach((id,i)=>{
+  const control=$(id)
+  control.value=String(presets[key][i])
+  if(control.type==='range')control.oninput()
+ })
+ selectProfile(key)
+ reading()
+}
+function changedReading(){
+ presets.custom=fields.map(id=>$(id).value)
+ selectProfile('custom')
+ reading()
+ savePreferences()
+}
+for(const name of Object.keys(presets))$('pr_'+name).onclick=()=>{
+ applyProfile(name)
+ savePreferences()
+ if(name==='custom')$('reading').open=true
+}
+function reading(){
+ $('saveStatus').textContent=''
+ compareView()
+ $('activeLabel').textContent=translate(labels['#label_'+profileKey])+' · '+$('zoom').value+' px'
+ const fg=$('fg').value,bg=$('bg').value
+ Object.assign($('sample').style,{
+  fontSize:$('zoom').value+'px',lineHeight:$('lines').value+'%',
+  letterSpacing:$('tracking').value+'px',wordSpacing:$('words').value+'px',
+  webkitTextStrokeWidth:(+$('thickness').value/100)+'em',
+  textAlign:$('align').value,color:fg,background:bg
+ })
+ const a=luminance(fg),b=luminance(bg)
+ const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+ const level=ratio<4.5?'low':ratio<7?'good':'great'
+ const title={low:['Düşük','Low'],good:['İyi','Good'],great:['Çok iyi','Very good']}
+ $('ratio').dataset.level=level
+ $('ratio').textContent=translate(['Kontrast ','Contrast '])+ratio.toFixed(2)+':1 · '+translate(title[level])
+}
+$('boost').onclick=()=>{
+ $('fg').value=luminance($('bg').value)>.1791287847?'#000000':'#ffffff'
+ changedReading()
+}
+$('resetRead').onclick=()=>{applyProfile('standard');savePreferences()}
+for(const input of document.querySelectorAll('label input[type=range]')){
+ const out=input.parentElement.querySelector('output')
+ if(out&&input.id!=='size')input.oninput=()=>out.value=input.value
+}
+$('reading').onchange=changedReading
+$('reading').oninput=changedReading
+applyProfile('standard')
+const canvas=$('ink'),ctx=canvas.getContext('2d')
+let pointer=null
+function clearPad(){
+ pointer=null;ctx.fillStyle='white';ctx.fillRect(0,0,600,600)
+ ctx.lineWidth=28;ctx.lineCap=ctx.lineJoin='round';$('savePad').disabled=true
+}
+$('sketch').onclick=()=>{clearPad();$('target').textContent=translate(['Çizilecek harf · ','Draw · '])+active;$('pad').showModal()}
+$('clearPad').onclick=clearPad
+$('cancelPad').onclick=()=>$('pad').close()
+function coords(ev){
+ const r=canvas.getBoundingClientRect()
+ return [(ev.clientX-r.left)*600/r.width,(ev.clientY-r.top)*600/r.height]
+}
+canvas.onpointerdown=ev=>{
+ if(pointer!==null)return
+ pointer=ev.pointerId;canvas.setPointerCapture(pointer)
+ ctx.beginPath();ctx.moveTo(...coords(ev))
+}
+canvas.onpointermove=ev=>{
+ if(ev.pointerId!==pointer)return
+ ctx.lineTo(...coords(ev));ctx.stroke();ctx.beginPath();ctx.moveTo(...coords(ev));$('savePad').disabled=false
+}
+canvas.onlostpointercapture=ev=>{if(pointer===ev.pointerId)pointer=null}
+$('savePad').onclick=()=>{
+ photos[active]=canvas.toDataURL('image/jpeg',.96)
+ for(const k in fixes)delete fixes[k]
+ resultReady=false;active=letters.find(c=>!photos[c])||active
+ $('pad').close();statusText('');draw()
+}
 language(lang)
 if(api)wake()
+restorePreferences()
 </script></html>
