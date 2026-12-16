@@ -60,8 +60,9 @@ def render(payload,options,fixes):
     buf=io.BytesIO()
     font.save(buf)
     results=[e.png_canvas(a,c) for a,c in zip(results,e.EXPORT)]
-    return dict(name=family,font=encode(buf.getvalue()),zip=encode(e.create_zip_from_results(results).getvalue()),
-        png={c:encode(e.image_to_png_bytes(a).getvalue()) for c,a in zip(e.EXPORT,results)})
+    encoded={c:e.image_to_png_bytes(a) for c,a in zip(e.EXPORT,results)}
+    return dict(name=family,font=encode(buf.getvalue()),zip=encode(e.create_zip_from_results(results,encoded).getvalue()),
+        png={c:encode(b.getvalue()) for c,b in encoded.items()})
 
 
 headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
@@ -90,7 +91,7 @@ async def create(request):
             return error(400)
 
 async def ready(request):
-    return JSONResponse({"ready":True,"version":"TR11"},headers=headers)
+    return JSONResponse({"ready":True,"version":"TR11","build":"fast-1"},headers=headers)
 
 from starlette.middleware.cors import CORSMiddleware
 app=Starlette(routes=[Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])

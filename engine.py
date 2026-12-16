@@ -462,7 +462,7 @@ def image_to_png_bytes(img):
     return buffer
 
 
-def create_zip_from_results(results):
+def create_zip_from_results(results,encoded=None):
 
     zip_buffer = io.BytesIO()
 
@@ -476,7 +476,7 @@ def create_zip_from_results(results):
 
             char = EXPORT[i]
 
-            png_buffer = image_to_png_bytes(img)
+            png_buffer = encoded[char] if encoded is not None else image_to_png_bytes(img)
 
             zip_file.writestr(
                 char_file(char),
@@ -896,8 +896,8 @@ def integrity(img,ch):
         cost+=12*max(0,mask.sum()/(w*h)-.50)
     return cost
 
-def best(samples,ch):
-    candidates=[smooth(r,ch) for r in samples]
+def best(samples,ch,processed=None):
+    candidates=list(processed) if processed is not None else [smooth(r,ch) for r in samples]
     if ch in FRAGILE and len(samples)>1:
         merged=np.mean(samples,axis=0)
         candidates.extend(smooth(merged,ch,t) for t in (.18,.44,.66))
@@ -1039,13 +1039,15 @@ def generate_alphabet(model, uploaded_files, STYLE_SIZE=170, GEN_MODE="Automatic
     if GEN_MODE=='Fast':
         # Retry fragile letters and predictions with unexpected components.
         samples={i:[a] for i,a in zip(indices,predictions[0])}
-        retry=[i for i in indices if characters[i] in FRAGILE or smooth(samples[i][0],characters[i])[1]]
+        processed={i:[smooth(samples[i][0],characters[i])] for i in indices}
+        retry=[i for i in indices if characters[i] in FRAGILE or processed[i][0][1]]
         for size in (170,120):
             if not retry: break
             for i,a in zip(retry,predict(size,retry)):
                 samples[i].append(a)
-            retry=[i for i in retry if characters[i] in 'KPRgm' or smooth(samples[i][-1],characters[i])[1]]
-        results=[best(samples[i],characters[i]) for i in indices]
+                processed[i].append(smooth(a,characters[i]))
+            retry=[i for i in retry if characters[i] in 'KPRgm' or processed[i][-1][1]]
+        results=[best(samples[i],characters[i],processed[i]) for i in indices]
     else:
         results = [best(samples,ch) for samples,ch in zip(zip(*predictions),characters[start:])]
     if MATCH_WEIGHT:
