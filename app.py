@@ -69,11 +69,27 @@ headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-T
 async def home(request):
     return HTMLResponse(Path(__file__).with_name('index.html').read_text(encoding='utf8'),headers=headers)
 
+# Single Uvicorn worker. Use the fair asyncio lock before reading large uploads.
 gate=asyncio.Lock()
+admitted=0
+CAPACITY=4
+WAIT_SECONDS=90
 async def create(request):
     def error(status): return JSONResponse({},status_code=status,headers=headers)
-    if gate.locked(): return error(429)
-    async with gate:
+    global admitted
+    def full():
+        return JSONResponse({"reason":"queue_full"},status_code=429,headers={**headers,"Retry-After":"15"})
+    if admitted >= CAPACITY:
+        return full()
+    admitted += 1
+    acquired=False
+    deferred=False
+    try:
+        try:
+            await asyncio.wait_for(gate.acquire(),timeout=WAIT_SECONDS)
+        except asyncio.TimeoutError:
+            return JSONResponse({"reason":"queue_timeout"},status_code=429,headers={**headers,"Retry-After":"15"})
+        acquired=True
         try:
             async def read():
                 body=bytearray()
@@ -85,13 +101,33 @@ async def create(request):
             if raw is None: return error(413)
             data=json.loads(raw)
             if not isinstance(data,dict): return error(400)
-            result=await asyncio.to_thread(render,data.get('letters'),data.get('options',{}),data.get('fixes',{}))
+            job=asyncio.create_task(asyncio.to_thread(render,data.get('letters'),data.get('options',{}),data.get('fixes',{})))
+            try:
+                result=await asyncio.shield(job)
+            except asyncio.CancelledError:
+                # The thread keeps running after cancellation. Keep its lock until it exits.
+                deferred=True
+                job.add_done_callback(release_cancelled_job)
+                raise
             return JSONResponse(result,headers=headers)
-        except (ValueError,TypeError,TimeoutError,OverflowError,RecursionError,OSError,e.cv2.error,Image.DecompressionBombError):
+        except (ValueError,TypeError,asyncio.TimeoutError,TimeoutError,OverflowError,RecursionError,OSError,e.cv2.error,Image.DecompressionBombError):
             return error(400)
 
+    finally:
+        if not deferred:
+            admitted -= 1
+        if acquired and not deferred:
+            gate.release()
+
+def release_cancelled_job(job):
+    global admitted
+    admitted -= 1
+    gate.release()
+    if not job.cancelled():
+        job.exception()
+
 async def ready(request):
-    return JSONResponse({"ready":True,"version":"TR11","build":"fast-1"},headers=headers)
+    return JSONResponse({"ready":True,"version":"TR11","build":"queue-1"},headers=headers)
 
 from starlette.middleware.cors import CORSMiddleware
 app=Starlette(routes=[Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])
