@@ -223,6 +223,15 @@ body:has(#reader[open]){overflow:hidden}
 #remember{accent-color:var(--accent);width:21px;height:21px;flex-shrink:0;margin:0}
 #prefStatus{font-size:14px;line-height:1.45;padding:0 0 4px 31px}
 #result[data-compare=true] #files{grid-column:2;grid-row:1}
+#making:not([hidden]){position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(460px,92vw);box-sizing:border-box;padding:17px 19px;border-radius:19px;background:#104b40;color:white;box-shadow:0 10px 44px #140d3938;z-index:100;pointer-events:none}
+[data-theme=vivid] #making{background:linear-gradient(115deg,#321b72,#5931b6)}
+#making strong{display:block;font:600 16px/1.35 system-ui}
+#elapsed{float:right;font:600 15px/1.4 monospace;margin-left:10px}
+#making small{display:block;font:400 14px/1.4 system-ui;color:white}
+#track{height:5px;border-radius:9px;background:#ffffff40;margin:12px 0 9px;overflow:hidden}
+#track:before{content:'';display:block;height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,#8df5dc,#ffdf99);animation:inkPass 1.55s ease-in-out infinite alternate}
+@keyframes inkPass{to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){#track:before{animation:none;width:100%}}
 </style>
 <header><div>Harf<small>FONT STÜDYOSU · GP2</small></div><div class="tools"><select id="theme" aria-label="Tema / Theme"><option id="vivid" value="vivid">Canlı</option><option id="classic" value="classic">Klasik</option></select><div id="languages" role="group" aria-label="Dil / Language"><button id="tr" lang="tr" aria-label="Türkçe">TR</button><button id="en" lang="en" aria-label="English">EN</button></div></div></header>
 <main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
@@ -254,6 +263,7 @@ body:has(#reader[open]){overflow:hidden}
 <label id="nameField"><span id="famTitle"></span><input id="family" maxlength="28" placeholder="Harf Studio" aria-describedby="nameHelp"></label><div id="nameHelp"></div>
 <button id="go"  class="primary" disabled>Fontu oluştur</button>
 </div></main>
+<div id="making" hidden><span id="elapsed" aria-hidden="true"></span><strong id="phase" role="status" aria-atomic="true"></strong><div id="track" aria-hidden="true"></div><small id="phaseHint"></small></div>
 <div role="status" id="msg"></div>
 <section id="result" hidden><div class="spread"><div><div class="eyebrow" id="step2"></div>
 <h1>Fontun hazır.</h1>
@@ -376,7 +386,34 @@ const messages={
 }
 let statusKey='',edited=false
 const translate=pair=>pair[lang==='tr'?0:1]
-function statusText(k){statusKey=k;$('msg').textContent=k?translate(messages[k]||messages.failed):''}
+const stages={
+ starting:['Sunucu açılıyor…','Starting the server…'],
+ wait:['Fontun hazırlanıyor…','Creating your font…'],
+ receiving:['Font dosyaları indiriliyor…','Receiving font files…'],
+ rendering:['Önizleme hazırlanıyor…','Preparing your preview…']
+}
+let phaseTimer=null
+function statusText(k){
+ statusKey=k
+ const activeStage=Object.hasOwn(stages,k)
+ $('making').hidden=!activeStage
+ $('msg').textContent=k&&!activeStage?translate(messages[k]||messages.failed):''
+ if(!activeStage){
+  clearInterval(phaseTimer);phaseTimer=null
+  $('phase').textContent=''
+  return
+ }
+ if(phaseTimer===null){
+  const start=performance.now()
+  const tick=()=>{
+   const sec=Math.floor((performance.now()-start)/1000)
+   $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':')
+  }
+  tick();phaseTimer=setInterval(tick,1000)
+ }
+ $('phase').textContent=translate(stages[k])
+ $('phaseHint').textContent=translate(k==='wait'?['İstekler sırayla işleniyor. Sayfayı açık tut.','Requests are processed in order. Keep this page open.']:['Lütfen sayfayı açık tut.','Please keep this page open.'])
+}
 function language(next){
  lang=next
  preferenceStatus(prefState)
@@ -497,7 +534,9 @@ async function generate(changes={}){
   }
   const r=await fetch(api+'/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!r.ok){statusText(r.status);return}
+  statusText('receiving')
   const data=await r.json()
+  statusText('rendering')
   Object.assign(fixes,changes)
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
   exportFont=readFont(data.font)
@@ -511,10 +550,10 @@ async function generate(changes={}){
    img.src=link(a,data.png[c],'image/png',c+(/[a-zçğıöşü]/.test(c)?'_lower':'')+'.png')
    a.append(img,c);$('grid').append(a)
   }
-  statusText('')
   try{
    if(face)document.fonts.delete(face)
    face=new FontFace('CustomGP','url('+font+')');await face.load();document.fonts.add(face)
+   statusText('')
    $('sample').style.fontFamily='CustomGP';$('sample').hidden=false;$('panes').hidden=$('compareTools').hidden=false
   }catch{$('panes').hidden=$('compareTools').hidden=true;statusText('preview')}
   updatePreview()
