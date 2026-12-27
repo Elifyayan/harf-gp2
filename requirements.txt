@@ -1,0 +1,8 @@
+# Local demo, Windows x64, Python 3.10. CPU inference.
+torch==2.5.1
+numpy==2.2.6
+opencv-python==4.13.0.92
+Pillow==12.1.1
+fonttools==4.62.1
+starlette==1.7.0
+uvicorn==0.54.0
