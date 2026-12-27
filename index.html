@@ -1,7 +1,20 @@
 <!doctype html>
 <html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ec"><title>Harf Studio | Generative Font Designer · GP2</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Harf Studio">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
+#installBox{margin:20px auto 0;max-width:560px;text-align:center}
+#installBox summary{font-size:15px;padding:12px}
+#installBox button{width:auto;margin:0 auto;padding:12px 22px}
+#installBox p,#connection{font-size:15px;line-height:1.45}
+#connection{padding:10px 14px;border-radius:12px;background:#ffefbc;color:#422600}
+@media(display-mode:standalone){body{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}}
+
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 18px 65px;max-width:590px;background:#f6f4ec;color:#173f38;font:16px/1.45 system-ui}
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:9px}header{border-bottom:1px solid #bac8bb;padding-bottom:15px;font-weight:800;letter-spacing:-1px;font-size:22px}
 small{font-size:12px;letter-spacing:1.5px;font-weight:700}h1{font:normal 42px/1.05 Georgia;margin:26px 0 12px;letter-spacing:-1px}p{margin:10px 0 20px;color:#455d55}
@@ -246,7 +259,7 @@ header small{display:block;max-width:none;border:0;padding:0;font:600 12px/1.35 
 }
 </style>
 <header><div>Harf Studio<small lang="en">Generative Font Designer · GP2</small></div><div class="tools"><select id="theme" aria-label="Tema / Theme"><option id="vivid" value="vivid">Canlı</option><option id="classic" value="classic">Klasik</option></select><div id="languages" role="group" aria-label="Dil / Language"><button id="tr" lang="tr" aria-label="Türkçe">TR</button><button id="en" lang="en" aria-label="English">EN</button></div></div></header>
-<main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
+<div id="connection" role="status" hidden></div><main id="editor" class="spread"><div><div class="eyebrow" id="step1"></div>
 <h1>Senin yazın,<br>senin fontun.</h1>
 <p>Beyaz kâğıda koyu kalemle yaz. Her kareye tek bir büyük harf sığdır.</p>
 <div class="row" id="slots"></div>
@@ -314,7 +327,10 @@ header small{display:block;max-width:none;border:0;padding:0;font:600 12px/1.35 
 <details id="alphabet" open><summary id="pngTitle">Tek tek PNG indir</summary><div id="grid"></div></details>
 <button id="back">Harflere dön</button>
 </section>
-<footer></footer>
+<div id="installBox" hidden>
+<button type="button" class="primary" id="installApp" hidden></button>
+<details id="installInfo"><summary id="installTitle"></summary><p id="installHint"></p></details>
+</div><footer></footer>
 <script>
 const $=id=>document.getElementById(id), letters=[...'ABCD'], photos={}
 let lang=navigator.language.toLowerCase().startsWith('tr')?'tr':'en'
@@ -429,7 +445,7 @@ function statusText(k){
 function language(next){
  lang=next
  preferenceStatus(prefState)
- document.documentElement.lang=lang
+ document.documentElement.lang=lang; updateInstall()
  for(const [selector,pair] of Object.entries(labels))document.querySelector(selector).textContent=translate(pair)
  for(const code of ['tr','en'])$(code).setAttribute('aria-pressed',code===lang)
  $('text').setAttribute('aria-label',translate(['Önizleme metni','Preview text']))
@@ -487,7 +503,7 @@ function draw(){
  const n=Object.keys(photos).length
  $('count').textContent=n+' / 4 '+(lang==='tr'?'HAZIR · '+active+' SEÇİLİ':'READY · '+active+' SELECTED')
  $('modes').hidden=$('single').checked;$('hint').hidden=$('single').checked
- $('family').disabled=busy; $('go').disabled=busy||n!==4
+ $('family').disabled=busy; $('go').disabled=busy||n!==4||!navigator.onLine
  $('sketch').disabled=$('cam').disabled=$('pick').disabled=$('fix').disabled=$('glyph').disabled=$('back').disabled=busy
  for(const input of document.querySelectorAll('#controls input'))input.disabled=busy
 }
@@ -991,7 +1007,32 @@ $('savePad').onclick=()=>{
  resultReady=false;active=letters.find(c=>!photos[c])||active
  $('pad').close();statusText('');draw()
 }
+const standalone=matchMedia('(display-mode: standalone)')
+let installEvent=null, installed=false
+function updateInstall(){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ $('installBox').hidden=installed||standalone.matches||navigator.standalone===true||!window.isSecureContext
+ $('installApp').hidden=!installEvent
+ $('installApp').textContent=translate(['Harf Studio’yu yükle','Install Harf Studio'])
+ $('installTitle').textContent=translate(['Ana ekrana ekle','Add to Home Screen'])
+ $('installHint').textContent=ios?translate(['Safari’de Paylaş menüsünden Ana Ekrana Ekle’yi seç. Varsa Web Uygulaması Olarak Aç seçeneğini etkinleştir ve Ekle’ye dokun.','In Safari, open Share and select Add to Home Screen. Enable Open as Web App if shown, then tap Add.']):translate(['Chrome veya Edge menüsünde Uygulamayı yükle ya da Ana ekrana ekle seçeneğini ara. Seçenekler cihazına göre değişebilir.','Look for Install app or Add to Home screen in the Chrome or Edge menu. Options vary by device.'])
+ $('connection').hidden=navigator.onLine
+ $('connection').textContent=translate(['Çevrimdışısın. Font oluşturmak için internete bağlan.','You are offline. Connect to the internet to generate a font.'])
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;updateInstall()})
+$('installApp').onclick=async()=>{
+ const prompt=installEvent
+ if(!prompt)return
+ installEvent=null
+ try{await prompt.prompt();installed=(await prompt.userChoice).outcome==='accepted'}
+ catch{$('installInfo').open=true}
+ finally{updateInstall()}
+}
+window.addEventListener('appinstalled',()=>{installed=true;installEvent=null;updateInstall()})
+standalone.addEventListener?.('change',updateInstall)
+for(const event of ['online','offline'])window.addEventListener(event,()=>{updateInstall();draw()})
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('Offline mode unavailable'))
 language(lang)
-if(api)wake()
+if(api&&navigator.onLine)wake()
 restorePreferences()
 </script></html>

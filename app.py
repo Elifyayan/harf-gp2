@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 from fontTools.ttLib import TTFont
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse, HTMLResponse
+from starlette.responses import JSONResponse, HTMLResponse, FileResponse
 from starlette.routing import Route
 import engine as e
 
@@ -130,6 +130,20 @@ async def ready(request):
     return JSONResponse({"ready":True,"version":"TR11","build":"queue-1"},headers=headers)
 
 from starlette.middleware.cors import CORSMiddleware
-app=Starlette(routes=[Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])
+PWA_FILES = {
+    'manifest.webmanifest': 'application/manifest+json',
+    'sw.js': 'application/javascript',
+    'apple-touch-icon.png': 'image/png',
+    'icon-192.png': 'image/png',
+    'icon-512.png': 'image/png',
+}
+
+async def pwa_file(request):
+    filename = request.url.path[1:]
+    return FileResponse(Path(__file__).with_name(filename),
+                        media_type=PWA_FILES[filename], headers=headers)
+
+pwa_routes = [Route('/' + name, pwa_file) for name in PWA_FILES]
+app=Starlette(routes=[*pwa_routes, Route('/ready',ready),Route('/',home),Route('/generate',create,methods=['POST'])])
 
 app=CORSMiddleware(app,allow_origins=[os.getenv('WEB_ORIGIN','https://harf-gp2.vercel.app')],allow_methods=['GET','POST'],allow_headers=['X-Key','Content-Type'])
